@@ -8,6 +8,7 @@ import hashlib
 import json
 import time
 from datetime import datetime, timezone
+from pathlib import Path
 
 from .broker import EvidenceBroker
 from .config import Config
@@ -51,6 +52,9 @@ def _base_metrics(config, guard_decision, guard_usage):
 class FinLens:
     def __init__(self, config=None, model=None, registry=None, intent_guard=None):
         self.config = config or Config()
+        if not Path(self.config.data_path).is_file():
+            raise ValueError("corpus not found: %s; run `python3 -m finlens dev ingest --fetch`"
+                             % self.config.data_path)
         self.corpus = Corpus(self.config.data_path)
         if model is None:
             raise ValueError("FinLens requires a chat model")

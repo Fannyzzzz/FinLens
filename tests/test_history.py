@@ -51,7 +51,7 @@ class HistoryTests(unittest.TestCase):
 
             history = root / "history.jsonl"
             entry = record(history, "查示例公司营收", _answer(trace), "live-web", "demo",
-                           command="scripts/live_ask_web.sh '查示例公司营收'")
+                           command="python3 -m finlens '查示例公司营收'")
 
             self.assertTrue((root / "answers" / "run1.md").exists())
             self.assertEqual(entry["snapshot_count"], 1)
@@ -61,7 +61,7 @@ class HistoryTests(unittest.TestCase):
             self.assertEqual(stored[0]["snapshots"][0]["snapshot_path"], "/tmp/web_snapshots/abc123.pdf")
             rendered = format_entry(stored[0], 1)
             self.assertIn("web-a -> /tmp/web_snapshots/abc123.pdf", rendered)
-            self.assertIn("scripts/live_ask_web.sh", rendered)
+            self.assertIn("python3 -m finlens", rendered)
 
     def test_record_sanitizes_lone_surrogates(self):
         with tempfile.TemporaryDirectory() as temporary:
