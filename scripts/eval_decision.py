@@ -84,25 +84,31 @@ def evaluate_split(rows, model, tokenizer, max_new_tokens):
         action_gold = gold.get("action") or {}
         finish_gold = gold.get("finish") or {}
         action_pred = (decision.arguments if decision and decision.action else {})
-        finish_pred = ({"claim_ids": decision.claim_ids, "risk_ids": decision.risk_ids,
-                        "completeness": decision.completeness}
-                       if decision and decision.finish else {})
+        if decision and decision.finish:
+            finish_pred = {"claim_ids": decision.claim_ids, "risk_ids": decision.risk_ids,
+                           "completeness": decision.completeness}
+        else:
+            finish_pred = None
         result = {
             "question": row["question"], "kind": row["kind"],
             "json_ok": decision is not None,
             "schema_ok": decision is not None,
             "error": error,
-            "tool_ok": (decision.action == action_gold.get("tool")) if action_gold else None,
+            "tool_ok": (bool(decision and decision.action == action_gold.get("tool")))
+                        if action_gold else None,
             "company_ok": (action_pred.get("company") == action_gold.get("arguments", {}).get("company"))
                            if action_gold else None,
             "query_f1": query_f1(action_pred.get("query"), action_gold.get("arguments", {}).get("query"))
                         if action_gold else None,
-            "claim_f1": f1(finish_pred.get("claim_ids"), finish_gold.get("claim_ids"))
-                        if finish_gold else None,
-            "risk_f1": f1(finish_pred.get("risk_ids"), finish_gold.get("risk_ids"))
-                       if finish_gold else None,
-            "completeness_ok": (finish_pred.get("completeness") == finish_gold.get("completeness"))
-                               if finish_gold else None,
+            "claim_f1": (f1(finish_pred["claim_ids"], finish_gold.get("claim_ids"))
+                         if finish_gold and finish_pred is not None else
+                         0.0 if finish_gold else None),
+            "risk_f1": (f1(finish_pred["risk_ids"], finish_gold.get("risk_ids"))
+                        if finish_gold and finish_pred is not None else
+                        0.0 if finish_gold else None),
+            "completeness_ok": ((finish_pred["completeness"] == finish_gold.get("completeness"))
+                                if finish_gold and finish_pred is not None else
+                                False if finish_gold else None),
             "latency_ms": round(elapsed, 3),
             "output": text[:500],
         }
@@ -138,6 +144,7 @@ def main():
     parser.add_argument("--out", type=Path, default=Path("runs/sft/eval_report.json"))
     parser.add_argument("--max-new-tokens", type=int, default=192)
     parser.add_argument("--limit", type=int)
+    parser.add_argument("--arms", choices=("both", "tuned"), default="both")
     args = parser.parse_args()
 
     rows = [json.loads(line) for line in args.split.read_text(encoding="utf-8").splitlines() if line.strip()]
@@ -149,30 +156,47 @@ def main():
         device = "mps"
     else:
         device = "cpu"
+
+    def load_model():
+        model = AutoModelForCausalLM.from_pretrained(str(args.model), dtype=torch.float16,
+                                                     low_cpu_mem_usage=True).to(device)
+        model.eval()
+        return model
     tokenizer = AutoTokenizer.from_pretrained(str(args.model), trust_remote_code=True)
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
 
-    base = AutoModelForCausalLM.from_pretrained(str(args.model), torch_dtype=torch.float16,
-                                                low_cpu_mem_usage=True).to(device)
-    base.eval()
+    # Fresh model per arm: wrapping LoRA onto a model that already ran long
+    # generation produced corrupted outputs on MPS.
+    base = load_model()
     print("evaluating base...", flush=True)
-    base_results = evaluate_split(rows, base, tokenizer, args.max_new_tokens)
+    if args.arms in ("both", "base"):
+        base_results = evaluate_split(rows, base, tokenizer, args.max_new_tokens)
+    else:
+        base_results = []
+    del base
+    if device == "cuda":
+        torch.cuda.empty_cache()
+    elif device == "mps":
+        torch.mps.empty_cache()
 
-    tuned = PeftModel.from_pretrained(base, str(args.adapter))
+    tuned_model = load_model()
+    tuned = PeftModel.from_pretrained(tuned_model, str(args.adapter))
     tuned.eval()
     print("evaluating adapter...", flush=True)
     tuned_results = evaluate_split(rows, tuned, tokenizer, args.max_new_tokens)
+    del tuned, tuned_model
 
     report = {
         "model": str(args.model), "adapter": str(args.adapter), "split": str(args.split),
-        "base": {"summary": summarize(base_results), "results": base_results},
+        "base": {"summary": summarize(base_results) if base_results else None,
+                 "results": base_results},
         "tuned": {"summary": summarize(tuned_results), "results": tuned_results},
     }
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps({"base": report["base"]["summary"], "tuned": report["tuned"]["summary"]},
-                     ensure_ascii=False, indent=2))
+                     ensure_ascii=False, indent=2), flush=True)
 
 
 if __name__ == "__main__":
