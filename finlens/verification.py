@@ -265,7 +265,7 @@ class EvidenceStore:
                     "｜本地文件 " + doc.snapshot_path if doc.snapshot_path else ""))
         return "\n".join(lines), conflicts, [
             {"id": d.id, "source": d.source, "title": d.title, "locator": d.locator,
-             "source_kind": d.source_kind,
+             "source_kind": d.source_kind, "origin": d.origin,
              "published_at": None if d.source_kind in ("search_lead", "official_filing_retrieved") else d.published_at,
              "retrieved_at": d.published_at if d.source_kind in ("search_lead", "official_filing_retrieved") else None,
              "synthetic": d.synthetic, "snapshot_sha256": d.snapshot_sha256,

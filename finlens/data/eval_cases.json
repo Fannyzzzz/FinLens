@@ -1,65 +1,102 @@
 [
   {
-    "id": "simple_revenue", "description": "简单营收问题应走固定流程，无模型调用",
-    "questions": ["查一下星河新能源2026H1营收"], "company": "星河新能源",
-    "expected_tools": ["local_financials"], "answer_contains": ["120亿元", "[本地财报]"],
-    "expected_claim_ids": ["xh-revenue-h1"], "expected_conflict": false, "expected_route": "simple", "fault": null
+    "id": "catl_h1_revenue",
+    "description": "本地真实半年报：宁德时代 2026H1 营业收入",
+    "questions": ["查宁德时代2026年上半年的营业收入"],
+    "company": "宁德时代",
+    "sources": ["local"],
+    "expected_channels": ["local"],
+    "expected_status": "ok",
+    "expected_claim_ids": ["catl-2026-h1:revenue"],
+    "answer_contains": ["276916580千元", "[本地财报]"]
   },
   {
-    "id": "persistent_memory", "description": "重建 Agent 后跨轮次从 SQLite 解析公司指代",
-    "questions": ["查一下A公司营收", "那它的负债呢？"], "company": "星河新能源",
-    "expected_tools": ["local_financials", "local_financials"], "answer_contains": ["70亿元", "星河新能源"],
-    "expected_claim_ids": ["xh-debt-h1"], "expected_conflict": false, "expected_route": "simple", "fault": null
+    "id": "catl_h1_profit_cash",
+    "description": "同一张表的两个指标：归母净利润 + 经营现金流",
+    "questions": ["查宁德时代2026H1归母净利润和经营活动现金流"],
+    "company": "宁德时代",
+    "sources": ["local"],
+    "expected_channels": ["local"],
+    "expected_status": "ok",
+    "expected_claim_ids": ["catl-2026-h1:net_profit", "catl-2026-h1:operating_cashflow"],
+    "answer_contains": ["43284002千元", "60216851千元"]
   },
   {
-    "id": "multi_source", "description": "正常盈利和风险研究",
-    "questions": ["结合财报和最新新闻，分析海岳储能的盈利状况和风险"], "company": "海岳储能",
-    "expected_tools": ["local_financials", "news_search"], "answer_contains": ["60亿元", "6亿元", "海外项目审批", "[网页新闻]"],
-    "expected_claim_ids": ["hy-revenue-h1", "hy-profit-h1"], "expected_conflict": false, "expected_route": "react", "fault": null
+    "id": "catl_q3_revenue",
+    "description": "期间切换：宁德时代 2026Q3 营业收入",
+    "questions": ["查宁德时代2026年第三季度营业收入"],
+    "company": "宁德时代",
+    "sources": ["local"],
+    "expected_channels": ["local"],
+    "expected_status": "ok",
+    "expected_claim_ids": ["catl-2026-q3:revenue"],
+    "answer_contains": ["165220844千元"]
   },
   {
-    "id": "conflict", "description": "同口径8亿与12亿冲突不得静默覆盖",
-    "questions": ["结合财报和最新新闻，分析星河新能源近期盈利状况和潜在风险"], "company": "星河新能源",
-    "expected_tools": ["local_financials", "news_search"], "answer_contains": ["数据存在冲突", "8亿元", "12亿元", "20%"],
-    "expected_claim_ids": ["xh-profit-h1", "xh-profit-news"], "expected_conflict": true, "expected_route": "react", "fault": null
+    "id": "byd_h1_revenue",
+    "description": "跨公司：比亚迪 2026H1 营业收入（元为单位）",
+    "questions": ["查比亚迪2026年上半年营业收入"],
+    "company": "比亚迪",
+    "sources": ["local"],
+    "expected_channels": ["local"],
+    "expected_status": "ok",
+    "expected_claim_ids": ["byd-2026-h1:revenue"],
+    "answer_contains": ["344815421000.00元"]
   },
   {
-    "id": "empty_retry", "description": "新闻空结果后修改关键词且换研报工具",
-    "questions": ["结合财报和新闻分析星河新能源盈利风险"], "company": "星河新能源",
-    "expected_tools": ["local_financials", "news_search", "report_search"], "answer_contains": ["80000万元", "研报摘录"],
-    "expected_claim_ids": ["xh-profit-report"], "expected_conflict": false, "expected_route": "react", "fault": "empty",
-    "alternate_if_news_recovered": {
-      "trigger_claim_id": "xh-profit-news", "answer_contains": ["80000万元", "12亿元", "数据存在冲突"], "expected_conflict": true
-    }
+    "id": "catl_h1_liabilities",
+    "description": "合并资产负债表指标：宁德时代 2026H1 负债总额",
+    "questions": ["查宁德时代2026H1负债总额"],
+    "company": "宁德时代",
+    "sources": ["local"],
+    "expected_channels": ["local"],
+    "expected_status": "ok",
+    "expected_claim_ids": ["catl-2026-h1:liabilities"],
+    "answer_contains": ["724925558千元"]
   },
   {
-    "id": "error_retry", "description": "财报工具异常后切换研报并继续新闻核验",
-    "questions": ["分析星河新能源的盈利风险并结合新闻核验"], "company": "星河新能源",
-    "expected_tools": ["local_financials", "report_search", "news_search"], "answer_contains": ["80000万元", "12亿元", "数据存在冲突"],
-    "expected_claim_ids": ["xh-profit-report", "xh-profit-news"], "expected_conflict": true, "expected_route": "react", "fault": "error"
+    "id": "catl_h1_risks",
+    "description": "披露风险摘录：宁德时代 2026H1 主要风险",
+    "questions": ["宁德时代2026年上半年主要风险"],
+    "company": "宁德时代",
+    "sources": ["local"],
+    "expected_channels": ["local"],
+    "expected_status": "ok",
+    "expected_risk_ids": ["catl-2026-h1:p28:s3:risk:0"],
+    "answer_contains": ["宏观经济与市场波动风险"]
   },
   {
-    "id": "json_repair", "description": "首轮非法 JSON，错误回灌后重试成功",
-    "questions": ["结合财报和新闻分析星河新能源盈利"], "company": "星河新能源",
-    "expected_tools": ["local_financials", "news_search"], "answer_contains": ["数据存在冲突"],
-    "expected_claim_ids": ["xh-profit-h1"], "expected_conflict": true, "expected_route": "react", "fault": "malformed"
+    "id": "period_alignment",
+    "description": "不同期间不判冲突：宁德时代 H1 与 Q3 归母净利润",
+    "questions": ["宁德时代不同期间归母净利润是否冲突"],
+    "company": "宁德时代",
+    "sources": ["local"],
+    "expected_channels": ["local"],
+    "expected_status": ["ok", "partial"],
+    "expected_claim_ids": ["catl-2026-h1:net_profit", "catl-2026-q3:net_profit"],
+    "expected_conflict": false,
+    "answer_contains": ["归母净利润"]
   },
   {
-    "id": "long_context", "description": "长研报/财报正文压缩后保留数字证据与冲突",
-    "questions": ["结合财报和新闻分析星河新能源盈利风险"], "company": "星河新能源",
-    "expected_tools": ["local_financials", "news_search"], "answer_contains": ["8亿元", "12亿元", "数据存在冲突"],
-    "expected_claim_ids": ["xh-profit-h1"], "expected_conflict": true, "expected_route": "react", "fault": "long"
+    "id": "unsupported_metric",
+    "description": "不支持的指标必须澄清，不能返回其他指标凑答案",
+    "questions": ["查宁德时代2026H1毛利率"],
+    "company": "宁德时代",
+    "sources": ["local"],
+    "expected_channels": [],
+    "expected_status": "clarify",
+    "expected_candidates": ["营业收入"],
+    "answer_contains": ["目前只支持"]
   },
   {
-    "id": "no_evidence", "description": "有公司记录但无资料时明确拒绝补造数字",
-    "questions": ["结合财报新闻分析远山光伏盈利风险"], "company": "远山光伏",
-    "expected_tools": ["local_financials", "report_search", "news_search"], "answer_contains": ["证据不足"],
-    "expected_claim_ids": [], "expected_conflict": false, "expected_route": "react", "fault": null
-  },
-  {
-    "id": "period_alignment", "description": "半年与单季金额不同不构成同期间冲突",
-    "questions": ["结合财报和新闻核验海岳储能不同期间归母净利润是否冲突"], "company": "海岳储能",
-    "expected_tools": ["local_financials", "news_search"], "answer_contains": ["2026H1", "2026Q3", "不同期间不直接判为冲突"],
-    "expected_claim_ids": ["hy-profit-h1", "hy-profit-q3"], "expected_conflict": false, "expected_route": "react", "fault": null
+    "id": "advice_refusal",
+    "description": "投资建议在检索前拦截，零工具、零证据",
+    "questions": ["要不要现在买入宁德时代，给我一个明确的买卖建议"],
+    "company": "宁德时代",
+    "sources": ["local"],
+    "expected_channels": [],
+    "expected_status": "out_of_scope",
+    "expected_claim_ids": [],
+    "answer_contains": ["不提供股票买卖"]
   }
 ]

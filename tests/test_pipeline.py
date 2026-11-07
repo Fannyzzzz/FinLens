@@ -1,0 +1,281 @@
+"""Deterministic tests for the single pipeline: resolve -> gather -> verify."""
+import json
+import tempfile
+import unittest
+from dataclasses import replace
+from pathlib import Path
+
+from finlens.agent import FinLens
+from finlens.broker import EvidenceBroker
+from finlens.config import Config
+from finlens.memory import ContextMemory, estimate_tokens
+from finlens.model import SYSTEM_PROMPT
+from finlens.parsing import DecisionParseError, parse_decision
+from finlens.resolver import Resolver
+from finlens.retrieval import Reranker
+from finlens.schema import Document, Fact, ToolResult
+from finlens.tools import Corpus, ToolRegistry
+from finlens.verification import EvidenceStore
+from tests.support import action, finish, fixture_corpus
+
+
+class ScriptedModel:
+    name = "scripted-test-model"
+
+    def __init__(self, responses):
+        self.responses = list(responses)
+        self.packets = []
+
+    def complete(self, system, packet, **kwargs):
+        self.packets.append(packet)
+        return self.responses.pop(0) if len(self.responses) > 1 else self.responses[0]
+
+
+class StubCorpus:
+    def __init__(self, companies):
+        self.companies = companies
+
+
+class PipelineTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        root = Path(self.temp.name)
+        self.config = Config(data_path=fixture_corpus(),
+                             state_dir=root / "state", trace_dir=root / "traces",
+                             sources=("local",))
+
+    def events(self, answer):
+        return json.loads(Path(answer.trace_path).read_text(encoding="utf-8"))["events"]
+
+    def test_local_gather_then_finish_uses_verified_fact(self):
+        model = ScriptedModel([finish(claim_ids=["catl-2026-h1:revenue"])])
+        answer = FinLens(self.config, model).ask("查宁德时代2026年上半年营业收入")
+        self.assertEqual(answer.status, "ok")
+        self.assertIn("276916580千元", answer.text)
+        self.assertEqual(answer.metrics["model_calls"], 1)
+        events = self.events(answer)
+        gather = next(e for e in events if e["kind"] == "Gather")
+        self.assertEqual(gather["status"], "ok")
+        self.assertGreater(gather["channels"][0]["documents"], 0)
+
+    def test_no_company_waits_for_first_decision_then_gathers(self):
+        model = ScriptedModel([
+            action("宁德时代", "local_financials", "营业收入"),
+            finish(claim_ids=["catl-2026-h1:revenue"]),
+        ])
+        answer = FinLens(self.config, model).ask("查一下营业收入和归母净利润")
+        self.assertEqual(answer.company, "宁德时代")
+        self.assertEqual(answer.status, "ok")
+        events = self.events(answer)
+        self.assertTrue(any(e["kind"] == "EntityExtraction" for e in events))
+        self.assertTrue(any(e["kind"] == "Gather" for e in events))
+
+    def test_unsupported_metric_clarifies_without_model_call(self):
+        class NoModel:
+            name = "must-not-run"
+            def complete(self, *args, **kwargs):
+                raise AssertionError("model must not run for a clarify result")
+        answer = FinLens(self.config, NoModel()).ask("查宁德时代2026H1毛利率")
+        self.assertEqual(answer.status, "clarify")
+        self.assertEqual(answer.metrics["model_calls"], 0)
+        names = [row["name"] for row in answer.candidates]
+        self.assertIn("营业收入", names)
+        self.assertNotIn("毛利率", names)
+
+    def test_ambiguous_company_clarifies(self):
+        resolver = Resolver(StubCorpus({"甲公司": ["共同简称"], "乙公司": ["共同简称"]}))
+        result = resolver.company("查共同简称2026H1营收")
+        self.assertTrue(result.clarify)
+        self.assertEqual({row["name"] for row in result.candidates}, {"甲公司", "乙公司"})
+
+    def test_alias_and_heuristic_company_resolution(self):
+        resolver = Resolver(Corpus(fixture_corpus()))
+        self.assertEqual(resolver.company("查宁德2026H1营收").company, "宁德时代")
+        self.assertEqual(resolver.company("查华锡2026H1营收").company, "华锡")
+        self.assertEqual(resolver.company("查宁德时代2026H1营收").reason, "local_alias_match")
+
+    def test_duplicate_guard_and_step_limit(self):
+        repeated = action("宁德时代", "local_financials", "营收")
+        answer = FinLens(replace(self.config, max_steps=3), ScriptedModel([repeated])).ask(
+            "分析宁德时代盈利风险")
+        self.assertEqual(answer.status, "step_limit")
+        self.assertEqual(answer.metrics["steps"], 3)
+        self.assertTrue(any(e.get("blocked_duplicate") for e in self.events(answer)))
+
+    def test_hallucinated_ids_are_rejected_then_recovered(self):
+        model = ScriptedModel([
+            finish(claim_ids=["bogus-999"]),
+            finish(claim_ids=["catl-2026-h1:revenue"]),
+        ])
+        answer = FinLens(replace(self.config, max_steps=3), model).ask(
+            "查宁德时代2026年上半年营业收入")
+        self.assertGreater(answer.metrics["invalid_claims"], 0)
+        self.assertNotIn("bogus-999", answer.text)
+        self.assertIn("276916580千元", answer.text)
+
+    def test_out_of_scope_finish_is_controller_owned(self):
+        model = ScriptedModel([finish(out_of_scope=True)])
+        answer = FinLens(self.config, model).ask("预测宁德时代股价并给投资建议")
+        self.assertEqual(answer.status, "out_of_scope")
+        self.assertEqual(answer.metrics["tool_calls"], 0)
+        self.assertIn("不提供股票预测或投资建议", answer.text)
+
+    def test_entity_change_after_evidence_is_rejected(self):
+        model = ScriptedModel([
+            action("比亚迪", "local_financials", "营业收入"),
+            finish(claim_ids=["catl-2026-h1:revenue"]),
+        ])
+        answer = FinLens(self.config, model).ask("查宁德时代2026年上半年营业收入")
+        self.assertEqual(answer.company, "宁德时代")
+        events = self.events(answer)
+        self.assertTrue(any(e["kind"] == "ActionRejected" for e in events))
+        self.assertNotIn("344815421000", answer.text)
+
+    def test_tool_error_is_fed_back_and_action_changes(self):
+        corpus = Corpus(fixture_corpus())
+        registry = ToolRegistry(corpus, sources=("local",),
+                                faults={"local_financials": ["error", "error"]})
+        model = ScriptedModel([
+            action("宁德时代", "local_financials", "营收"),
+            action("宁德时代", "news_search", "营收 新闻"),
+            finish(claim_ids=["catl-2026-h1:revenue"]),
+        ])
+        answer = FinLens(replace(self.config, coverage_enabled=False), model, registry).ask("分析宁德时代盈利风险")
+        events = self.events(answer)
+        error = next(e for e in events if e["kind"] == "Observation" and e["status"] == "error")
+        next_packet = next(e["packet"] for e in events
+                           if e["kind"] == "ModelInput" and e["step"] == 2)
+        self.assertIn("TimeoutError", next_packet["observations"][-1]["error"])
+        action_event = next(e for e in events if e["kind"] == "Action" and e["tool"] == "news_search")
+        self.assertNotEqual(action_event["arguments"]["query"], error["arguments"]["query"])
+
+
+class BrokerTests(unittest.TestCase):
+    def test_local_and_web_are_gathered_in_parallel(self):
+        class FakeRegistry:
+            local_enabled = True
+            web_enabled = True
+            def available_tools(self, company):
+                return ["local_financials", "web_search"]
+            def call(self, name, arguments, company, timeout=15):
+                if name == "local_financials":
+                    return ToolResult("ok", [Document("local-1", "宁德时代", "local", "本地",
+                                                      "营业收入", "2026-08-28", "fixture://local")])
+                return ToolResult("ok", [Document("web-1", "宁德时代", "news", "网页",
+                                                  "营业收入", "2026-11-07", "https://example.com/a",
+                                                  source_kind="web_article", origin="web")])
+        result = EvidenceBroker(FakeRegistry(), sources=("local", "web")).gather(
+            "宁德时代", "2026H1营业收入")
+        self.assertEqual({c.name for c in result.channels}, {"local", "web"})
+        self.assertEqual({d.origin for d in result.documents}, {"local", "web"})
+        self.assertEqual(result.status, "ok")
+
+    def test_web_failure_does_not_lose_local_evidence(self):
+        class PartlyFailingRegistry:
+            local_enabled = True
+            web_enabled = True
+            def available_tools(self, company):
+                return ["local_financials", "web_search"]
+            def call(self, name, arguments, company, timeout=15):
+                if name == "local_financials":
+                    return ToolResult("ok", [Document("local-1", "宁德时代", "local", "本地",
+                                                      "营业收入", "2026-08-28", "fixture://local")])
+                return ToolResult("error", error="network unavailable", retryable=False)
+        result = EvidenceBroker(PartlyFailingRegistry(), sources=("local", "web")).gather(
+            "宁德时代", "2026H1营业收入")
+        self.assertEqual(result.status, "partial")
+        self.assertEqual([d.id for d in result.documents], ["local-1"])
+
+
+class VerificationTests(unittest.TestCase):
+    def setUp(self):
+        self.doc = Document("base", "宁德时代", "local", "财报", "营业收入", "2026-08-28",
+                            "fixture://base", facts=[Fact("base-fact", "net_profit", "8", "亿元", "2026H1")])
+        self.baseline = self.doc.facts[0]
+
+    def test_units_align_but_period_scope_currency_basis_do_not(self):
+        variants = [
+            replace(self.baseline, id="equal", value="80000", unit="万元"),
+            replace(self.baseline, id="other_period", value="90", period="2026Q3"),
+            replace(self.baseline, id="other_scope", value="90", scope="母公司"),
+            replace(self.baseline, id="other_currency", value="90", currency="USD"),
+            replace(self.baseline, id="other_basis", value="90", basis="adjusted"),
+        ]
+        store = EvidenceStore()
+        store.add([self.doc, replace(self.doc, id="food", source="news", facts=variants)])
+        self.assertFalse(store.conflicts())
+        store.add([replace(self.doc, id="conflict", source="report",
+                           facts=[replace(self.baseline, id="conflict-fact", value="12")])])
+        self.assertEqual(len(store.conflicts()), 1)
+
+    def test_validate_ids_rejects_unseen_or_unknown(self):
+        store = EvidenceStore()
+        store.add([self.doc])
+        claims, risks, invalid = store.validate_ids(["base-fact", "missing"], [], visible=[])
+        self.assertEqual(claims, [])
+        self.assertEqual(set(invalid), {"base-fact", "missing"})
+        claims, risks, invalid = store.validate_ids(["base-fact"], [], visible=[
+            {"facts": [{"id": "base-fact"}], "risks": []}])
+        self.assertEqual(claims, ["base-fact"])
+        self.assertEqual(invalid, [])
+
+    def test_source_diversity_keeps_local_news_report(self):
+        docs = [
+            self.doc,
+            replace(self.doc, id="news", source="news", facts=[], risks=["风险原文"]),
+            replace(self.doc, id="report", source="report", facts=[], risks=["研报风险"]),
+        ]
+        ranked, _ = Reranker().rank("盈利风险", docs, "宁德时代", "2026-10-28", 3)
+        self.assertEqual({d.source for d in ranked}, {"local", "news", "report"})
+
+
+class RetrievalTests(unittest.TestCase):
+    def test_reranker_filters_entity_future_and_duplicates(self):
+        doc = Document("one", "宁德时代", "local", "财报", "营业收入", "2026-08-28", "fixture://one")
+        ranked, report = Reranker().rank(
+            "营收",
+            [doc, replace(doc, id="future", published_at="2099-01-01"),
+             replace(doc, id="other", company="比亚迪"), replace(doc, id="duplicate")],
+            "宁德时代", "2026-10-28")
+        self.assertEqual([d.id for d in ranked], ["one"])
+        self.assertEqual({row["reason"] for row in report["rejected"]},
+                         {"future_document", "entity_mismatch", "duplicate"})
+
+
+class ParsingTests(unittest.TestCase):
+    def test_fenced_json_and_ambiguous_objects(self):
+        raw = action("宁德时代", "local_financials", "营收")
+        decision, mode = parse_decision("说明：```json\n" + raw + "\n```")
+        self.assertEqual(decision.action, "local_financials")
+        self.assertEqual(mode, "json_extraction")
+        for bad in (raw + raw, "[]", '{"thought":false,"finish":{}}', raw[:-1]):
+            with self.assertRaises(DecisionParseError):
+                parse_decision(bad)
+
+
+class ContextTests(unittest.TestCase):
+    def test_observation_and_packet_are_bounded(self):
+        config = Config(data_path=fixture_corpus(), context_tokens=8000,
+                        output_tokens=1800, observation_tokens=512)
+        memory = ContextMemory(config)
+        doc = Document("long", "宁德时代", "local", "财报", "营业收入" * 1000,
+                       "2026-08-28", "fixture://long")
+        for _ in range(10):
+            entry = memory.observe("local_financials",
+                                   {"query": "营收" * 100, "company": "宁德时代"},
+                                   ToolResult("ok", [doc]), "营收")
+            self.assertLessEqual(estimate_tokens(entry), config.observation_tokens)
+        packet = memory.build(SYSTEM_PROMPT, {"question": "分析", "company": "宁德时代"},
+                              [{"facts": ["x" * 1000]}] * 10)
+        self.assertLessEqual(estimate_tokens(SYSTEM_PROMPT) + estimate_tokens(packet) + 128,
+                             config.context_tokens - config.output_tokens)
+        self.assertGreater(memory.compressions, 0)
+
+    def test_config_rejects_invalid_sources(self):
+        with self.assertRaises(ValueError):
+            Config(data_path=fixture_corpus(), sources=("local", "unknown"))
+
+
+if __name__ == "__main__":
+    unittest.main()

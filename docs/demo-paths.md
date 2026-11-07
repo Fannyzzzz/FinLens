@@ -1,3 +1,5 @@
+> **重构提示（2026-11-07）**：本文记录重构前的实现或运行。`DemoModel`、合成演示数据、`demo/live`、`--web-only`、`live_ask.sh`、`ui_server.py` 已删除；当前用法见 [README](../README.md)，架构见 [architecture](architecture.md)。文中旧命令与旧评测数字不可直接复现或引用。
+
 # 面试演示路径（P1）
 
 目标：用 **3 分钟、三条离线路径** 展示项目最值得讲的三件事，而不是把所有模块都演示一遍。

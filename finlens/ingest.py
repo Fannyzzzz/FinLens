@@ -269,7 +269,8 @@ def fetch_search_citation(citation, company, retrieved_at=None, snapshot_dir=Non
                        text=page_text, published_at=published, locator=evidence_locator,
                        facts=facts, risks=risks, synthetic=False, source_kind=source_kind, snapshot_sha256=digest,
                        snapshot_path=str(snapshot_path.resolve()) if snapshot_path else "",
-                       pending=pending, chunk_type="financial_table" if facts else "search_result")
+                       pending=pending, chunk_type="financial_table" if facts else "search_result",
+                       origin="web")
         return doc, {"sha256": digest, "snapshot_path": str(snapshot_path.resolve()) if snapshot_path else None,
                      "content_type": "application/pdf", "period": period,
                      "extracted_facts": len(facts), "extracted_risks": len(risks), "pending": pending}
@@ -312,7 +313,7 @@ def fetch_search_citation(citation, company, retrieved_at=None, snapshot_dir=Non
                    if _html_publication_date(raw, text) else "search_lead",
                    snapshot_sha256=digest, snapshot_path=str(snapshot_path.resolve()) if snapshot_path else "",
                    pending=[{**item, "locator": final_url} for item in pending],
-                   chunk_type="article")
+                   chunk_type="article", origin="web")
     return doc, {"sha256": digest, "snapshot_path": str(snapshot_path.resolve()) if snapshot_path else None,
                  "content_type": content_type, "period": period,
                  "extracted_facts": len(facts), "pending": doc.pending}

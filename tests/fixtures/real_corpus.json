@@ -1,0 +1,370 @@
+{
+  "as_of": "2026-10-28",
+  "companies": {
+    "宁德时代": [
+      "CATL",
+      "宁德时代新能源科技股份有限公司"
+    ],
+    "比亚迪": [
+      "BYD",
+      "比亚迪股份有限公司"
+    ],
+    "贵州茅台": [
+      "600519",
+      "贵州茅台酒股份有限公司"
+    ],
+    "美的集团": [
+      "000333",
+      "美的集团股份有限公司",
+      "Midea"
+    ],
+    "隆基绿能": [
+      "601012",
+      "隆基绿能科技股份有限公司",
+      "LONGi"
+    ]
+  },
+  "documents": [
+    {
+      "id": "catl-2026-h1:p7:table:summary",
+      "company": "宁德时代",
+      "source": "local",
+      "title": "宁德时代2026年半年度报告｜第7页｜主要财务数据表",
+      "text": "项目           本报告期                   上年同期             本报告期比上年同期增减\n营业收入（千元）                 276,916,580           178,886,253            54.80%\n归属于上市公司股东的净利润\n                          43,284,002            30,485,139            41.98%\n（千元）\n经营活动产生的现金流量净额\n                          60,216,851            58,687,066            2.61%\n（千元）",
+      "published_at": "2026-07-25",
+      "locator": "https://static.cninfo.com.cn/finalpage/2026-07-25/1225441586.PDF#page=7",
+      "facts": [
+        {
+          "id": "catl-2026-h1:revenue",
+          "metric": "revenue",
+          "value": "276916580",
+          "unit": "千元",
+          "period": "2026H1",
+          "scope": "合并",
+          "currency": "CNY",
+          "basis": "reported",
+          "evidence_text": "营业收入（千元）                 276,916,580           178,886,253            54.80%",
+          "evidence_locator": "https://static.cninfo.com.cn/finalpage/2026-07-25/1225441586.PDF#page=7"
+        },
+        {
+          "id": "catl-2026-h1:net_profit",
+          "metric": "net_profit",
+          "value": "43284002",
+          "unit": "千元",
+          "period": "2026H1",
+          "scope": "合并",
+          "currency": "CNY",
+          "basis": "reported",
+          "evidence_text": "归属于上市公司股东的净利润\n                          43,284,002            30,485,139            41.98%\n（千元）",
+          "evidence_locator": "https://static.cninfo.com.cn/finalpage/2026-07-25/1225441586.PDF#page=7"
+        },
+        {
+          "id": "catl-2026-h1:operating_cashflow",
+          "metric": "operating_cashflow",
+          "value": "60216851",
+          "unit": "千元",
+          "period": "2026H1",
+          "scope": "合并",
+          "currency": "CNY",
+          "basis": "reported",
+          "evidence_text": "经营活动产生的现金流量净额\n                          60,216,851            58,687,066            2.61%\n（千元）",
+          "evidence_locator": "https://static.cninfo.com.cn/finalpage/2026-07-25/1225441586.PDF#page=7"
+        }
+      ],
+      "risks": [],
+      "synthetic": false,
+      "section": "主要财务数据表",
+      "page": 7,
+      "source_kind": "exchange_filing",
+      "snapshot_sha256": "d96b5d49ae75bec5913d032de781873565f5405bf99fd8b011eab152549862b9",
+      "pending": [],
+      "chunk_type": "table"
+    },
+    {
+      "id": "catl-2026-h1:p28:s3",
+      "company": "宁德时代",
+      "source": "local",
+      "title": "宁德时代2026年半年度报告｜第28页｜十一、公司面临的风险和应对措施",
+      "text": "十一、公司面临的风险和应对措施\n\n1、宏观经济与市场波动风险\n\n\n  全球宏观经济存在不确定性，地缘政治及贸易政策变化可能影响产业链布局与国际业务开展；若市\n场需求增长不及预期，将影响新能源行业发展，进而对公司的经营业绩和财务状况产生不利影响。\n\n  应对措施：公司积极推进材料及材料体系、系统结构、绿色极限制造、商业模式等方面的创新，不\n断推出行业领先、具有市场竞争力的新技术、新产品，满足客户多元化需求；不断探索和拓展换电、低\n空、船舶、数据中心等新的应用领域，打造“全域增量”业务引擎；灵活运用本地建厂、合资合作、技术授\n权等创新业务合作模式，积极开拓海外市场，增强全球竞争力。\n\n\n2、市场竞争加剧风险\n\n\n  近年来，随着全球新能源市场快速发展，国内外企业电池产能快速扩张，存在市场竞争加剧的风险。\n\n  应对措施：公司将以更优质的产品和服务应对市场竞争，坚持价值竞争而非价格竞争。公司拥有从\n材料、电芯、模块、系统到下游应用的全链条自主研发能力，业务运营具备更高的可控性和韧性；在前\n期累积的广泛、深度客户关系基础上，积极推进创新商业合作模式，服务终端消费者多元化需求；加速\n品牌推广，提升终端消费者对公司产品及品牌的认知，提升产品的综合竞争力。\n\n\n3、新产品和新技术开发风险\n\n  由于对能量密度、安全性、充电倍率等更高性能电池技术的追求，全球知名的车企、电池企业、材\n料企业、研究机构纷纷加大对新技术路线的研究开发。公司如果不能有效预判且始终保持研发能力的行\n业领先，市场竞争力和盈利能力可能会受到影响。\n\n  应对措施：公司基于先进的研发体系及强大的研发能力，通过高强度的研发投入、优秀的研发人才\n团队，利用智能化开发平台高效筛选有潜质的材料体系、快速推进电池设计、提升制造运营效率，在钠\n电池、凝聚态电池、固态电池等新产品新技术开发方面始终保持前瞻性及领先性，通过领先的电池工程\n化能力以及供应链体系，快速推动新产品和新技术的商业化落地，以实现公司的高质量发展。\n\n\n4、原材料价格波动及供应风险\n\n\n  公司生产经营所需主要原材料包括正极材料、负极材料、隔膜和电解液等，上述原材料受锂、镍、\n钴等大宗商品或化工原料价格影响较大。报告期内，电池级碳酸锂等原材料价格明显上行，若未来价格\n\n\n                                                    28",
+      "published_at": "2026-07-25",
+      "locator": "https://static.cninfo.com.cn/finalpage/2026-07-25/1225441586.PDF#page=28",
+      "facts": [],
+      "risks": [
+        "宏观经济与市场波动风险：全球宏观经济存在不确定性，地缘政治及贸易政策变化可能影响产业链布局与国际业务开展",
+        "市场竞争加剧风险：近年来，随着全球新能源市场快速发展，国内外企业电池产能快速扩张，存在市场竞争加剧的风险",
+        "新产品和新技术开发风险：公司如果不能有效预判且始终保持研发能力的行业领先，市场竞争力和盈利能力可能会受到影响",
+        "原材料价格波动及供应风险：公司生产经营所需主要原材料包括正极材料、负极材料、隔膜和电解液等，上述原材料受锂、镍、钴等大宗商品或化工原料价格影响较大"
+      ],
+      "synthetic": false,
+      "section": "十一、公司面临的风险和应对措施",
+      "page": 28,
+      "source_kind": "exchange_filing",
+      "snapshot_sha256": "d96b5d49ae75bec5913d032de781873565f5405bf99fd8b011eab152549862b9",
+      "pending": [],
+      "chunk_type": "section"
+    },
+    {
+      "id": "catl-2026-h1:p74:table:balance",
+      "company": "宁德时代",
+      "source": "local",
+      "title": "宁德时代2026年半年度报告｜第74页｜合并资产负债表",
+      "text": "负债合计              724,925,558         603,801,220",
+      "published_at": "2026-07-25",
+      "locator": "https://static.cninfo.com.cn/finalpage/2026-07-25/1225441586.PDF#page=74",
+      "facts": [
+        {
+          "id": "catl-2026-h1:liabilities",
+          "metric": "liabilities",
+          "value": "724925558",
+          "unit": "千元",
+          "period": "2026H1",
+          "scope": "合并",
+          "currency": "CNY",
+          "basis": "reported",
+          "evidence_text": "负债合计              724,925,558         603,801,220",
+          "evidence_locator": "https://static.cninfo.com.cn/finalpage/2026-07-25/1225441586.PDF#page=74"
+        }
+      ],
+      "risks": [],
+      "synthetic": false,
+      "section": "合并资产负债表",
+      "page": 74,
+      "source_kind": "exchange_filing",
+      "snapshot_sha256": "d96b5d49ae75bec5913d032de781873565f5405bf99fd8b011eab152549862b9",
+      "pending": [],
+      "chunk_type": "table"
+    },
+    {
+      "id": "byd-2026-h1:p7:table:summary",
+      "company": "比亚迪",
+      "source": "local",
+      "title": "比亚迪2026年半年度报告｜第7页｜主要财务数据表",
+      "text": "本报告期比上年同期\n营业收入（元）                         344,815,421,000.00    371,280,948,000.00           -7.13%\n归属于上市公司股东的净利润（元）                 12,325,408,000.00    15,510,533,000.00           -20.54%\n归属于上市公司股东的扣除非经常性损益的净利润\n                                 12,373,343,000.00    13,599,741,000.00            -9.02%\n经营活动产生的现金流量净额（元）                 37,334,744,000.00    31,833,471,000.00            17.28%\n基本每股收益（元/股）                                   1.35                  1.71          -21.05%\n稀释每股收益（元/股）                                   1.35                  1.71          -21.05%",
+      "published_at": "2026-08-29",
+      "locator": "https://disc.static.szse.cn/download/disc/disk03/finalpage/2026-08-29/56e933c9-717e-42bd-8c21-3a0a11b8d2d0.PDF#page=7",
+      "facts": [
+        {
+          "id": "byd-2026-h1:revenue",
+          "metric": "revenue",
+          "value": "344815421000.00",
+          "unit": "元",
+          "period": "2026H1",
+          "scope": "合并",
+          "currency": "CNY",
+          "basis": "reported",
+          "evidence_text": "营业收入（元）                         344,815,421,000.00    371,280,948,000.00           -7.13%",
+          "evidence_locator": "https://disc.static.szse.cn/download/disc/disk03/finalpage/2026-08-29/56e933c9-717e-42bd-8c21-3a0a11b8d2d0.PDF#page=7"
+        },
+        {
+          "id": "byd-2026-h1:net_profit",
+          "metric": "net_profit",
+          "value": "12325408000.00",
+          "unit": "元",
+          "period": "2026H1",
+          "scope": "合并",
+          "currency": "CNY",
+          "basis": "reported",
+          "evidence_text": "归属于上市公司股东的净利润（元）                 12,325,408,000.00    15,510,533,000.00           -20.54%\n归属于上市公司股东的扣除非经常性损益的净利润\n                                 12,373,343,000.00    13,599,741,000.00            -9.02%",
+          "evidence_locator": "https://disc.static.szse.cn/download/disc/disk03/finalpage/2026-08-29/56e933c9-717e-42bd-8c21-3a0a11b8d2d0.PDF#page=7"
+        },
+        {
+          "id": "byd-2026-h1:operating_cashflow",
+          "metric": "operating_cashflow",
+          "value": "37334744000.00",
+          "unit": "元",
+          "period": "2026H1",
+          "scope": "合并",
+          "currency": "CNY",
+          "basis": "reported",
+          "evidence_text": "经营活动产生的现金流量净额（元）                 37,334,744,000.00    31,833,471,000.00            17.28%\n基本每股收益（元/股）                                   1.35                  1.71          -21.05%\n稀释每股收益（元/股）                                   1.35                  1.71          -21.05%",
+          "evidence_locator": "https://disc.static.szse.cn/download/disc/disk03/finalpage/2026-08-29/56e933c9-717e-42bd-8c21-3a0a11b8d2d0.PDF#page=7"
+        }
+      ],
+      "risks": [],
+      "synthetic": false,
+      "section": "主要财务数据表",
+      "page": 7,
+      "source_kind": "exchange_filing",
+      "snapshot_sha256": "2648a8c4ebf637da4eeb79e58791c1faf457daa687914e325ff37d1b9676a48c",
+      "pending": [],
+      "chunk_type": "table"
+    },
+    {
+      "id": "byd-2026-h1:p36:s3",
+      "company": "比亚迪",
+      "source": "local",
+      "title": "比亚迪2026年半年度报告｜第36页｜十、公司面临的风险和应对措施",
+      "text": "十、公司面临的风险和应对措施\n\n（一）宏观经济波动风险\n\n\n本集团主营业务受国内外经济环境变化的影响较为直接，国内外宏观经济及融资环境存在不确定性，如果宏观经济衰退或\n增速减缓，影响到居民可支配收入水平，行业可能会受到一定程度的冲击，进而影响集团主要业务的发展，集团经营将面\n临宏观经济波动带来的风险。\n\n\n（二）行业发展风险\n\n\n目前新能源汽车已成为全球汽车产业发展的大势所趋，集团凭借长期的技术积累和领先的产品优势，在全球新能源汽车领\n域处于领军地位，新能源汽车业务的发展驱动了集团的快速成长。未来，如果新能源汽车产业整体发展不及集团预期，或\n其他因素影响到汽车产业的发展趋势，则集团新能源汽车业务也将受到不利影响。\n\n\n（三）市场竞争风险\n\n\n本集团主营业务所处行业均是充分竞争的行业，在国内外市场面临着激烈的市场竞争。如果未来集团不能继续保持或提升\n产品竞争力，集团将面临在市场竞争中处于不利地位的风险。\n\n\n（四）政策变化的风险\n\n\n新能源汽车作为解决空气污染和能源紧缺的最佳方案，国家及地方政府陆续出台了一系列产业支持政策，以支持新能源汽\n车行业的持续发展。未来若相关政策发生变化或调整，可能会影响集团享受政策支持的水平，短期内将可能对本集团主营\n业务的运营产生一定影响。\n\n\n（五）原材料价格波动风险\n\n\n集团生产所需主要原材料包括钢材、塑胶及其他金属原材料，如锂、铜等，原材料价格的波动会直接影响集团主营业务的\n生产成本，进而对集团的经营业绩产生一定影响。\n\n\n面对上述风险，集团将通过密切跟踪宏观经济、产业政策、行业发展的最新动态，把握投资和扩张节奏并适时调整经营策\n略，确保集团经营的效率和效果。同时，集团将通过加强研发投入和技术创新，提升各业务相关产品的综合竞争力，巩固\n并维持行业领先地位。原材料方面，集团将通过对上游的战略布局和生产过程中的成本优化巩固成本优势，最大程度的降\n低原材料价格波动给集团造成的影响。",
+      "published_at": "2026-08-29",
+      "locator": "https://disc.static.szse.cn/download/disc/disk03/finalpage/2026-08-29/56e933c9-717e-42bd-8c21-3a0a11b8d2d0.PDF#page=36",
+      "facts": [],
+      "risks": [
+        "宏观经济波动风险：本集团主营业务受国内外经济环境变化的影响较为直接，国内外宏观经济及融资环境存在不确定性，如果宏观经济衰退或增速减缓，影响到居民可支配收入水平，行业可能…",
+        "行业发展风险：未来，如果新能源汽车产业整体发展不及集团预期，或其他因素影响到汽车产业的发展趋势，则集团新能源汽车业务也将受到不利影响",
+        "市场竞争风险：如果未来集团不能继续保持或提升产品竞争力，集团将面临在市场竞争中处于不利地位的风险",
+        "政策变化的风险：未来若相关政策发生变化或调整，可能会影响集团享受政策支持的水平，短期内将可能对本集团主营业务的运营产生一定影响",
+        "原材料价格波动风险：集团生产所需主要原材料包括钢材、塑胶及其他金属原材料，如锂、铜等，原材料价格的波动会直接影响集团主营业务的生产成本，进而对集团的经营业绩产生一定影响"
+      ],
+      "synthetic": false,
+      "section": "十、公司面临的风险和应对措施",
+      "page": 36,
+      "source_kind": "exchange_filing",
+      "snapshot_sha256": "2648a8c4ebf637da4eeb79e58791c1faf457daa687914e325ff37d1b9676a48c",
+      "pending": [],
+      "chunk_type": "section"
+    },
+    {
+      "id": "byd-2026-h1:p66:table:balance",
+      "company": "比亚迪",
+      "source": "local",
+      "title": "比亚迪2026年半年度报告｜第66页｜合并资产负债表",
+      "text": "负债                           附注七      2026年6月30日     2025年12月31日\n负债合计                                   667,907,609     625,190,698",
+      "published_at": "2026-08-29",
+      "locator": "https://disc.static.szse.cn/download/disc/disk03/finalpage/2026-08-29/56e933c9-717e-42bd-8c21-3a0a11b8d2d0.PDF#page=66",
+      "facts": [
+        {
+          "id": "byd-2026-h1:liabilities",
+          "metric": "liabilities",
+          "value": "667907609",
+          "unit": "千元",
+          "period": "2026H1",
+          "scope": "合并",
+          "currency": "CNY",
+          "basis": "reported",
+          "evidence_text": "负债合计                                   667,907,609     625,190,698",
+          "evidence_locator": "https://disc.static.szse.cn/download/disc/disk03/finalpage/2026-08-29/56e933c9-717e-42bd-8c21-3a0a11b8d2d0.PDF#page=66"
+        }
+      ],
+      "risks": [],
+      "synthetic": false,
+      "section": "合并资产负债表",
+      "page": 66,
+      "source_kind": "exchange_filing",
+      "snapshot_sha256": "2648a8c4ebf637da4eeb79e58791c1faf457daa687914e325ff37d1b9676a48c",
+      "pending": [],
+      "chunk_type": "table"
+    },
+    {
+      "id": "catl-2026-q3:p1:table:summary",
+      "company": "宁德时代",
+      "source": "local",
+      "title": "宁德时代2026年第三季度报告｜第1页｜主要财务数据表",
+      "text": "本报告期比上年同                           年初至报告期末比\n营业收入（千元）              165,220,844             58.58%     442,137,424           56.19%\n归属于上市公司股东的净利润\n                       21,246,061             14.54%      64,530,063           31.60%\n（千元）",
+      "published_at": "2026-10-21",
+      "locator": "https://static.cninfo.com.cn/finalpage/2026-10-21/1225613175.PDF#page=1",
+      "facts": [
+        {
+          "id": "catl-2026-q3:revenue",
+          "metric": "revenue",
+          "value": "165220844",
+          "unit": "千元",
+          "period": "2026Q3",
+          "scope": "合并",
+          "currency": "CNY",
+          "basis": "reported",
+          "evidence_text": "营业收入（千元）              165,220,844             58.58%     442,137,424           56.19%",
+          "evidence_locator": "https://static.cninfo.com.cn/finalpage/2026-10-21/1225613175.PDF#page=1"
+        },
+        {
+          "id": "catl-2026-q3:net_profit",
+          "metric": "net_profit",
+          "value": "21246061",
+          "unit": "千元",
+          "period": "2026Q3",
+          "scope": "合并",
+          "currency": "CNY",
+          "basis": "reported",
+          "evidence_text": "归属于上市公司股东的净利润\n                       21,246,061             14.54%      64,530,063           31.60%\n（千元）",
+          "evidence_locator": "https://static.cninfo.com.cn/finalpage/2026-10-21/1225613175.PDF#page=1"
+        }
+      ],
+      "risks": [],
+      "synthetic": false,
+      "section": "主要财务数据表",
+      "page": 1,
+      "source_kind": "exchange_filing",
+      "snapshot_sha256": "476611fe240b90088319c852de4e89d8ab1537b858d2ffbca573af5f8c5419b3",
+      "pending": [],
+      "chunk_type": "table"
+    },
+    {
+      "id": "catl-2026-q3:p8:table:balance",
+      "company": "宁德时代",
+      "source": "local",
+      "title": "宁德时代2026年第三季度报告｜第8页｜合并资产负债表",
+      "text": "负债合计                              759,956,800        603,801,220",
+      "published_at": "2026-10-21",
+      "locator": "https://static.cninfo.com.cn/finalpage/2026-10-21/1225613175.PDF#page=8",
+      "facts": [
+        {
+          "id": "catl-2026-q3:liabilities",
+          "metric": "liabilities",
+          "value": "759956800",
+          "unit": "千元",
+          "period": "2026Q3",
+          "scope": "合并",
+          "currency": "CNY",
+          "basis": "reported",
+          "evidence_text": "负债合计                              759,956,800        603,801,220",
+          "evidence_locator": "https://static.cninfo.com.cn/finalpage/2026-10-21/1225613175.PDF#page=8"
+        }
+      ],
+      "risks": [],
+      "synthetic": false,
+      "section": "合并资产负债表",
+      "page": 8,
+      "source_kind": "exchange_filing",
+      "snapshot_sha256": "476611fe240b90088319c852de4e89d8ab1537b858d2ffbca573af5f8c5419b3",
+      "pending": [],
+      "chunk_type": "table"
+    },
+    {
+      "id": "catl-2026-10-27",
+      "company": "宁德时代",
+      "source": "news",
+      "title": "3GWh！INTILION与宁德时代签约，钠电储能规模化出海",
+      "text": "返回列表\n3GWh！INTILION与宁德时代签约，钠电储能规模化出海\n2026-10-27\n近日，欧洲储能解决方案提供商INTILION与宁德时代签署合作谅解备忘录(MOU)。未来5年，双方将在德国、瑞士、奥地利等地区\n落地3GWh宁德时代天恒储能系统\n，应用于电网级与工商业场景。\n宁德时代天恒储能系统可适配欧洲高纬度严寒环境，循环寿命超过15000次，可稳定运营25年，-20℃保持高放电功率，有效解决欧洲电网调频和安全问题。\n从2022年起，双方已经在德国落地\n超过30个储能项目\n。感谢INTILION的信任，期待未来继续携手，共同推动钠电与锂电等多元技术路线在欧洲并行发展。\n返回列表\n下一篇\n：\n陕西交控集团与宁德时代签署战略合作协议",
+      "published_at": "2026-10-27",
+      "locator": "https://www.catl.com/news/10337.html",
+      "facts": [],
+      "risks": [],
+      "synthetic": false,
+      "section": "官方新闻",
+      "page": null,
+      "source_kind": "official_news",
+      "snapshot_sha256": "2f41efe6b9f8e40780a8c6a56fb0273e3e24991656d023311642979a340d4f4f",
+      "pending": [
+        {
+          "metric": "financial_claims",
+          "reason": "news_text_not_promoted_without_verified_numeric_context",
+          "locator": "https://www.catl.com/news/10337.html"
+        }
+      ],
+      "chunk_type": "article"
+    },
+    {
+      "id": "byd-2026-10-27",
+      "company": "比亚迪",
+      "source": "news",
+      "title": "BYD oficjalnie przystępuje do United Nations Global Compact. Kamień milowy w działaniach spółki na rzecz zrównoważonego rozwoju",
+      "text": "Home\nCorporate\nBYD oficjalnie przystępuje do United Nations Global Compact. Kamień milowy w działaniach spółki na rzecz...\nCompany\n|\n2026/10/27\nBYD oficjalnie przystępuje do United Nations Global Compact. Kamień milowy w działaniach spółki na rzecz zrównoważonego rozwoju\nAdd pdf to selection\nRemove pdf from selection\nDownload pdf\nShare this post on X\nShare this post on Facebook\nShare this post on Linkedin\nShare this post by mail\n14 września 2026 roku spółka BYD Company Limited oficjalnie przystąpiła do inicjatywy United Nations Global Compact (UNGC). W ramach członkostwa BYD zobowiązuje się wspierać i realizować 10 Zasad UN Global Compact oraz w jeszcze większym stopniu uwzględniać Cele Zrównoważonego Rozwoju ONZ (SDGs) w swojej strategii i działalności operacyjnej, podejmując konkretne działania na rzecz zrównoważonego rozwoju na całym świecie.\nO United Nations Global Compact (UNCG)\nUtworzona w 2000 roku inicjatywa United Nations Global Compact (UNGC) jest największą na świecie międzynarodową organizacją działającą na rzecz zrównoważonego rozwoju przedsiębiorstw. To UNGC jako pierwsza wprowadziła koncepcję ESG, obejmującą kwestie środowiskowe, społeczne i ład korporacyjny. UNGC działa na rzecz włączania 10 Zasad UN Global Compact do działalności operacyjnej i strategii rozwoju firm, wspierając je w realizacji zobowiązań wynikających z uczestnictwa w inicjatywie. Organizacja, poprzez promocję zrównoważonego rozwoju w wymiarze środowiskowym, społecznym i ładu korporacyjnego, pomaga przedsiębiorstwom odpowiadać na globalne wyzwania i przyczyniać się do realizacji Agendy ONZ na rzecz zrównoważonego rozwoju 2030. UNGC, zrzeszając ponad 25 tys. przedsiębiorstw z ponad 160 krajów, wspiera współpracę i partnerstwa służące realizacji szerszych celów ONZ, podejmowaniu wielowymiarowych wyzwań globalizacji oraz przyspieszaniu zrównoważonego rozwoju na świecie poprzez dążenia do odpowiedzialnego działania i wykorzystania potencjału biznesu we wprowadzaniu pozytywnych zmian.\nKamień milowy w działaniach BYD na rzecz zrównoważonego rozwoju\nJako największy na świecie producent pojazdów elektrycznych (BEV) i hybryd plug-in (PHEV), BYD rozszerzył obecność swoich samochodów na ponad 100 krajów i regionów, konsekwentnie dostarczając konsumentom na całym świecie technologie i produkty ekologiczne. W swojej globalnej działalności BYD kieruje się filozofią zrównoważonego rozwoju: realizując wizję „Ochłodzić Ziemię o 1°C”, w 2022 roku jako pierwszy producent samochodów na świecie zakończył produkcję pojazdów napędzanych wyłącznie silnikami spalinowymi, a także wyznaczył sobie cel osiągnięcia neutralności węglowej w całym łańcuchu wartości do 2045 roku. W 2025 roku BYD oficjalnie zaprezentował strategię zrównoważonego rozwoju DREAMS, opartą na sześciu filarach: dekarbonizacji (Decarbonization), rewolucji (Revolution), równości (Equity), partnerstwie (Alliance), uczciwości (Moral Integrity) i wspólnej wartości (Shared Value). W obszarze ekologicznej mobilności BYD dostarczył w 2025 roku 4,6 mln pojazdów napędzanych nowymi źródłami energii i odnotował redukcję emisji dwutlenku węgla o 46,6 mln ton, co odpowiada posadzeniu 776 mln drzew. W obszarze tworzenia wartości społecznej, BYD ustanowił fundusz charytatywny o wartości 3 mld juanów na rzecz rozwoju edukacji, wspierający stypendia dla studentów oraz upowszechnianie wiedzy o technologiach pojazdów napędzanych nowymi źródłami energii.\nPrzystąpienie do United Nations Global Compact stanowi kamień milowy w działaniach BYD na rzecz zrównoważonego rozwoju. W ramach członkostwa, firma – poprzez ścisłe przestrzeganie zasad i wymogów UNGC – nadal będzie rzetelnie wypełniać zobowiązania wynikające ze społecznej odpowiedzialności biznesu, rozwijać odpowiedzialny ład korporacyjny i praktyki biznesowe we wszystkich obszarach działalności. Wspólnie z partnerami w łańcuchu wartości, BYD zobowiązuje się nieustannie działać na rzecz realizacji szerszego zakresu celów zrównoważonego rozwoju.\nWięcej o BYD Auto\nZałożona w 2003 roku BYD Auto jest motoryzacyjną spółką zależną BYD, międzynarodowej korporacji z branży zaawansowanych technologii, której misją jest wykorzystywanie innowacji dla poprawy jakości życia. Mając na celu przyspieszenie ekologicznej transformacji globalnego sektora transportu, BYD Auto koncentruje się na rozwoju pojazdów w pełni elektrycznych oraz hybrydowych typu plug-in. Firma wyspecjalizowała się w kluczowych technologiach całego łańcucha produkcji pojazdów nowej generacji, w tym akumulatorów, silników elektrycznych, sterowników oraz półprzewodników używanych w motoryzacji. W ostatnich latach BYD Auto dokonała znaczących postępów technologicznych, wprowadzając m.in. baterie Blade Battery, hybrydowe technologie DM-i i DM-p, e-Platforma 3.0, technologię CTB oraz inteligentny system sterowania nadwoziem DiSus. BYD Auto to pierwszy na świecie producent, który zrezygnował z produkcji pojazdów zasilanych paliwami kopalnymi na rzecz pojazdów elektrycznych. Firma o lat z rzędu pozostaje liderem sprzedaży nowych pojazdów elektrycznych w Chinach.\nWięcej o BYD Europe\nBYD Europe, z siedzibą w Holandii, jest pierwszym zagranicznym oddziałem Grupy BYD. Jego misją jest dostarczanie bezpiecznych, wydajnych i zrównoważonych rozwiązań w zakresie pojazdów napędzanych nowymi źródłami energii, opierając się na wiodących światowych innowacjach technologicznych.\nWięcej informacji:\nwww.byd.com\nKontakty dla mediów:\nPiotr Ziarkowski, PR Manager Poland, piotr.z@byd.com, +48 695 333 022\nImages\nMedia Library\nAdd all to selection\nRemove all from selection\nSee also\nModels\nBYD SHARK secures maximum five-star Euro NCAP safety rating\n2026/10/15\nDiscover more\nCompany\nNowe oblicze motoryzacji premium. DENZA na Paris Motor Show 2026\n2026/10/5\nDiscover more\nCompany\nBYD zaprasza odwiedzających do poznania świata marki podczas Paris Motor Show 2026\n2026/10/5\nDiscover more",
+      "published_at": "2026-10-27",
+      "locator": "https://media.byd.com/byd-officially-joins-the-united-nations-global-compact/?lang=eng",
+      "facts": [],
+      "risks": [],
+      "synthetic": false,
+      "section": "官方新闻",
+      "page": null,
+      "source_kind": "official_news",
+      "snapshot_sha256": "ae0a20fef8c75ee861418be29f54410e791f5744fb4c6f616584ee34e54fffad",
+      "pending": [
+        {
+          "metric": "financial_claims",
+          "reason": "news_text_not_promoted_without_verified_numeric_context",
+          "locator": "https://media.byd.com/byd-officially-joins-the-united-nations-global-compact/?lang=eng"
+        }
+      ],
+      "chunk_type": "article"
+    }
+  ]
+}

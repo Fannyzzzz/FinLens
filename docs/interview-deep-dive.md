@@ -1,6 +1,8 @@
 # FinLens 面试深挖手册
 
-> 版本：2026-11-07，与当前仓库代码同步。本文只写**代码里确实有**的东西；未完成项在 [3.15](#315-sft-数据管线诚实版) 和第 7 节明确标注，面试时不要越界。
+> **重构提示（2026-11-07）**：项目已改为**单入口 + 本地/联网并行 + clarify + 结果型评测**。本文写于重构前，以下内容已过时：`DemoModel`、`demo/live`、`--web-only`、本地/联网互斥、固定单指标流程、按工具序列判分的旧评测数字（10/10、81.48%→95.45%）。文中涉及这些的段落只作历史参考；当前用法以 [README](../README.md) 与 [architecture](architecture.md) 为准。核心机制（预算、JSON、证据 ID、冲突、覆盖、trace）仍然适用。
+>
+> 版本：2026-11-07（重构前基线文档）。未完成项在 [3.15](#315-sft-数据管线诚实版) 和第 7 节明确标注，面试时不要越界。
 >
 > 所有数字都能在仓库里找到出处（trace、report.json、ingest_report.json）。代码行号会随修改漂移，定位以**函数名**为准。
 >
@@ -20,22 +22,22 @@
 
 > **FinLens：可审计的公司基本面研究 Agent**（Python，无 Agent 框架，约 4.3k 行）
 >
-> - **控制流**：手写 ReAct 状态机 + 规则路由 + SQLite 实体记忆；实现步数/模型调用/截止时间三重预算、动作签名去重、JSON 容错修复与模型失败确定性降级；102 项测试（92 确定性回归 + 9 真实模型 E2E + 1 可选 Chroma）。
+> - **控制流**：手写 ReAct 状态机 + 解析器（公司/指标/期间）+ SQLite 实体记忆；实现步数/模型调用/截止时间三重预算、动作签名去重、JSON 容错修复与模型失败确定性降级；67 项测试（3 项真实模型 E2E 离线跳过）。
 > - **证据约束**：设计“模型选证据 ID、代码渲染结论”的输出层；按公司/期间/口径/币种/计量基础六元组对齐，Decimal 单位归一，0.5% 容差冲突检测与同 SHA 镜像折叠；真实交易所 PDF 导入保留页码/locator/SHA-256，单季空列拒绝用累计值填补。
-> - **实验**：证据覆盖驱动的停止策略 + 同题配对消融；Tool Accuracy 81.5%→95.5%，工具调用 2.7→2.2，模型调用 3.3→2.1，prompt token 36,326→21,618，平均延迟 22.85s→11.13s。
+> - **实验**：证据覆盖驱动的停止策略 + 同题配对消融；评测口径为渠道覆盖、事实命中、冲突与澄清，报告任务通过率、调用数、p50/p95 延迟与 token（旧版 Tool Accuracy 数字已废弃，需用 `finlens dev eval/ablate` 重跑）。
 
 三条 bullet 分别对应“会写 Agent / 懂业务正确性 / 会做实验”，正好覆盖 Agent 算法岗的三个考察面。
 
 ### 1.3 30 秒口述版（背下来）
 
-> “我做的 FinLens 是一个面向公司基本面分析的 Agent，重点是让工具调用和金融结论**可审计**。控制流是我手写的 ReAct，没有用 LangChain；步数、模型调用数、截止时间和重复动作都有代码级预算。输出的关键设计是：**模型只负责选工具和选证据 ID，数字、单位换算、同比计算和引用全部由代码从结构化证据里渲染**，所以它没有办法编造一个不存在的数字或来源。我还做了同口径冲突校验和证据覆盖驱动的停止策略，并在同样的 10 道题上做了配对消融：工具选择准确率从 81.5% 提到 95.5%，模型调用减少 36%，输入 token 减少 40%。”
+> “我做的 FinLens 是一个面向公司基本面分析的 Agent，重点是让工具调用和金融结论**可审计**。控制流是我手写的 ReAct，没有用 LangChain；步数、模型调用数、截止时间和重复动作都有代码级预算。输出的关键设计是：**模型只负责选工具和选证据 ID，数字、单位换算、同比计算和引用全部由代码从结构化证据里渲染**，所以它没有办法编造一个不存在的数字或来源。我还做了同口径冲突校验、证据覆盖驱动的停止策略，以及本地+联网并行的取证编排；评测口径是渠道覆盖、事实命中、冲突和澄清，报告任务通过率、调用数、延迟与 token。”
 
 ### 1.4 2 分钟口述版（四段式）
 
 1. **动机**：金融问答最怕“看起来有引用，其实数字是编的”。所以我把问题拆成两半——模型负责调度，代码负责事实。
-2. **架构**：意图守卫 → 规则路由 → 实体解析 → ReAct 循环（ModelInput/Decision/Action/Observation/Coverage）→ 证据库 → 校验器渲染 → JSON trace。
+2. **架构**：意图守卫 → 解析器（歧义则 clarify）→ 本地+联网并行 Gather → ReAct 缺口补查（ModelInput/Decision/Action/Observation/Coverage）→ 证据库 → 校验器渲染 → JSON trace。
 3. **证据**：模型只能提交 `claim_ids/risk_ids`；验证器按六元组对齐、单位归一、0.5% 容差判冲突；冲突时保留双方原值，不替来源裁决。
-4. **实验与边界**：10 题配对消融证明覆盖策略减少调用和 token；但我不会说这是金融准确率，真实 PDF 也只验证过两家公司的中文文本版式。
+4. **实验与边界**：9 题真实语料回归 + 覆盖策略配对消融；我不会说这是金融准确率，真实 PDF 也只验证过有限中文文本版式。
 
 ### 1.5 简历关键词排序（如果要过 ATS）
 
@@ -50,7 +52,7 @@
 | 金融分析准确率 100% | 10 题是回归集，不是能力评测 | “10 题回归集全部通过；另有真实模型配对消融” |
 | 已完成 SFT / 微调 | 只有数据管线和训练脚本，未训练 | “构建了 SFT 数据导出与训练配置” |
 | 线上零模型调用 | live 模式下单指标固定流程会升级为 ReAct（`agent.py`） | “离线演示支持单指标固定流程” |
-| Router 由模型判断意图 | `Router` 是纯正则；模型判断在 `AdviceIntentGuard` | “模型意图守卫 + 规则路由” |
+| 规则 Router 负责主路径 | 主路径已改为 Resolver + 并行 Gather；`Router` 只剩指标/期间工具函数 | “解析器 + 并行取证” |
 | 生产级 / 高可用 | 无并发服务、无部署、无 checkpoint | “单机可复现原型” |
 | 多智能体协作 | 没有 | — |
 | Cross-Encoder / Query Rewrite | 没有（只有排名融合重排、失败后改词） | “BM25 + 向量排名融合” |
@@ -65,18 +67,19 @@
 ```mermaid
 flowchart TD
     Q[用户问题 + session] --> G[AdviceIntentGuard 语义守卫]
-    G -->|investment_advice 高/中置信| X[固定拒绝 out_of_scope<br/>零工具调用]
-    G -->|fundamental_analysis / uncertain| RT[Router 规则路由]
-    RT --> MEM[EntityMemory 指代解析]
-    MEM --> LOOP[受预算约束的 ReAct 循环]
-    LOOP --> MI[ContextMemory.build → ModelInput]
-    MI --> LLM[模型输出 JSON 决策]
-    LLM --> P[parse_decision 严格校验]
-    P -->|action| TOOL[ToolRegistry.call<br/>白名单 + 参数校验 + 去重]
-    TOOL --> RR[Reranker / HybridReranker]
-    RR --> ES[EvidenceStore 全量证据]
+    G -->|investment_advice 高/中置信| X[固定拒绝 out_of_scope<br/>零检索、零工具]
+    G -->|fundamental_analysis / uncertain| R[Resolver 公司/指标/期间]
+    R -->|多候选 / 指标不支持| C[clarify：候选 + 等待选择]
+    R --> MEM[EntityMemory 指代解析]
+    MEM --> GA[EvidenceBroker<br/>本地 + 联网并行 Gather]
+    GA --> ES[EvidenceStore 全量证据<br/>origin=local/web]
     ES --> COV[CoveragePlanner 覆盖表]
-    COV --> MI
+    COV --> MI[ModelInput：证据目录 + 缺口 + 最近观察]
+    MI --> LLM[模型 JSON 决策]
+    LLM --> P[parse_decision 严格校验]
+    P -->|action| TOOL[定向补查：白名单 + 参数校验 + 去重]
+    TOOL --> RR[Reranker / HybridReranker]
+    RR --> ES
     P -->|finish| VAL[validate_ids 白名单]
     VAL --> V[EvidenceStore.render 代码渲染]
     V --> T[Trace JSON 事件流]
@@ -89,8 +92,10 @@ flowchart TD
 |---|---|---|
 | `SystemPrompt` | `FinLens.ask` | 记录系统提示与其 SHA-256，保证 prompt 可追溯 |
 | `IntentGuard` | `AdviceIntentGuard.evaluate` | 检索前语义分类，高/中置信度投资建议直接拦截 |
-| `Route` | `Router.route` | 规则路由：单指标 `simple` / 复杂 `react` |
+| `Route` | `FinLens.ask` | 统一流水线标记 `react`（不再有 simple/live 分支） |
+| `Clarification` | `Resolver.resolve` + `FinLens.ask` | 公司多候选 / 指标不支持时返回候选并停止 |
 | `Memory` | `EntityMemory.resolve_context` | 只在指代句里解析上一轮公司 |
+| `Gather` | `EvidenceBroker.gather` | 本地 + 联网并行取证据；每渠道状态/耗时/错误 |
 | `ModelInput` | `ContextMemory.build` | **模型真正看到的上下文**，用于回放“模型看到了什么” |
 | `Decision` | `parse_decision` | 模型 JSON 决策 + 解析模式（严格/提取） |
 | `Thought` | `FinLens.ask` | 一句公开决策摘要，不是私有思维链 |
@@ -426,7 +431,7 @@ if self.intent_guard is None and isinstance(self.model, CompatibleChatModel):
     self.intent_guard = AdviceIntentGuard(self.model)
 ```
 
-也就是说：**真实模型**自动挂守卫；离线 `DemoModel` 和测试里的脚本化模型不挂，各自用模拟逻辑。
+也就是说：**真实模型**自动挂守卫；测试里的脚本化模型不挂。
 
 #### 3.5.2 判定矩阵（哪些会拦、哪些放行）
 
@@ -513,13 +518,13 @@ trace：SystemPrompt → IntentGuard → Route(scope_guard)，没有 Action/Obse
 拦截（1 次模型调用、0 工具、约 1.8 秒）：
 
 ```bash
-scripts/live_ask.sh '要不要现在买入宁德时代，给我一个明确的买卖建议'
+python3 -m finlens '要不要现在买入宁德时代，给我一个明确的买卖建议'
 ```
 
 放行（否定/引用不算建议）：
 
 ```bash
-scripts/live_ask.sh '不需要投资建议，只查宁德时代2026年上半年的营业收入和归母净利润'
+python3 -m finlens '不需要投资建议，只查宁德时代2026年上半年的营业收入和归母净利润'
 ```
 
 跑完后打开 trace，看三个事件即可：
@@ -547,7 +552,7 @@ Route: {"route":"scope_guard","reason":"pre_search_investment_advice_intent"}
 
 - 这是**“模型语义分类 + 代码固定回复”**，不是规则引擎；不保证 100% 召回/精确。
 - **fail-open**：分类器超时或格式错误时不拦截。高风险场景下这是可讨论的取舍；如果你要更严，应改成 fail-closed 或加规则兜底，但会误杀正常查询。
-- 离线 `DemoModel` 用的是 `model.py` 里的 `demo_requests_advice` 正则模拟，**不是生产逻辑**；不要把 demo 正则当实现。
+- 测试里的脚本化模型只返回固定 JSON；不是生产逻辑。
 - 拦截后是**直接拒绝**，没有“给用户一个改问建议”之外的交互；也不存在“请确认你是不是在问投资建议”。
 - 意图分类器把 `question` 当数据；但项目没有专门针对“问题里嵌入越狱指令”的对抗测试。文档里提到的“注入式文档文本”测试是 `test_raw_document_instruction_not_promoted_to_answer`，覆盖的是**文档内容不被提升为答案**，不是意图守卫。
 
@@ -1095,66 +1100,44 @@ SystemPrompt → IntentGuard → Route → Memory
 
 ---
 
-### 3.14 评测与消融
+### 3.14 评测与消融（结果型）
 
-**一句话**：10 道带金标准的题，整题通过 + 多重集工具准确率 + 延迟/token；再做覆盖策略开/关的配对消融。
+**一句话**：不再按“工具调用序列”判分，而是按**渠道覆盖、事实命中、状态、冲突、澄清**判分；因为并行取证后，模型可以一次工具都不调就答对。
 
 **代码**（[evaluation.py](../finlens/evaluation.py)）：
 
 ```python
 checks = {
-    "tools_exact": actual == expected and len(actions) == sum(expected.values()),
-    "answer": all(s in answer.text for s in answer_gold["answer_contains"]),
-    "gold_claims": set(case["expected_claim_ids"]) <= accepted,
-    "conflict": bool(answer.conflicts) == answer_gold["expected_conflict"],
-    "route": answer.route == case["expected_route"],
-    "entity": answer.company == case["company"],
+    "channels": expected_channels <= observed,
+    "facts": expected_facts <= (accepted_claims | accepted_risks),
+    "answer": all(text in answers[-1].text for text in case.get("answer_contains", [])),
+    "status": any(a.status in statuses for a in answers),
+    "company": (not case.get("company")) or any(a.company == case["company"] for a in answers),
     "context_budget": all(a.metrics["max_input_token_estimate"] <= a.metrics["input_budget"]
                           for a in answers),
 }
 ```
 
-工具准确率按 `(tool, company)` 多重集：
+渠道来自 `Verification.sources` 的 `origin=local|web`；事实/风险来自 `accepted_claim_ids/accepted_risk_ids`。指标：
 
-```python
-actual = Counter((e["tool"], e["arguments"].get("company")) for e in actions if ...)
-expected = Counter((tool, case["company"]) for tool in case["expected_tools"])
-matched = sum((actual & expected).values())
-slots = max(len(actions), sum(expected.values()))
+- `channel_coverage`：期望渠道被覆盖的比例
+- `fact_coverage`：期望事实/风险 ID 被接受的比例
+- `case_pass_rate`：整题断言全过
+- 延迟 mean/p50/p95/max、工具/模型调用、provider token
+
+**九道题**（真实语料）：CATL H1 营收、CATL H1 利润+现金流、CATL Q3 营收、BYD H1 营收、CATL H1 负债、CATL H1 风险、H1/Q3 不同期间、毛利率澄清、投资建议拦截。金标准在 [eval_cases.json](../finlens/data/eval_cases.json)。
+
+**消融**：
+
+```bash
+python3 -m finlens dev ablate --out runs/ablation
 ```
 
-消融：
+同一套题、同一模型、同一语料，只切 `coverage_enabled` 开/关；报告 pass rate、渠道/事实覆盖、调用数和延迟差值。
 
-```python
-def ablate(output, model_factory=DemoModel, repeat=1, progress=None):
-    baseline = evaluate(output / "baseline", model_factory, repeat, progress, coverage_enabled=False)
-    coverage = evaluate(output / "coverage", model_factory, repeat, progress, coverage_enabled=True)
-    ...
-```
+**旧数字**：重构前的 Tool Accuracy 81.48%→95.45%、10/10、调用 3.3→2.1 等属于旧口径，已废弃；新数字需重跑。
 
-**真实例子**（[examples/coverage-ablation-summary.json](../examples/coverage-ablation-summary.json)，同 10 题、同模型 `deepseek-v4.1-flash-economy`）：
-
-| 指标 | 关闭覆盖表 | 开启覆盖表 |
-|---|---:|---:|
-| 严格整题通过 | 5/10 | 9/10 |
-| Tool Accuracy | 81.48% | 95.45% |
-| 工具调用总量 / 均值 | 27 / 2.7 | 22 / 2.2 |
-| 模型调用总量 / 均值 | 33 / 3.3 | 21 / 2.1 |
-| prompt tokens | 36,326 | 21,618 |
-| completion tokens | 9,889 | 3,545 |
-| 平均延迟 | 22.85s | 11.13s |
-
-**为什么这样设计**：
-
-- 只看 `case_pass_rate` 会掩盖“工具多调/少调/公司错”；多重集准确率把额外调用也扣分。
-- 配对消融控制数据、模型、题集不变，只改覆盖策略开关；这比“改完再跑一次”可信。
-- 保留失败案例：开启覆盖表后唯一失败是 `error_retry`，因为模型走了另一条合法路径，金标准仍判失败。这种结果原样保留，不修成 10/10。
-- 明确声明：10 题是回归集，不是开放域准确率；服务端波动和小样本限制延迟结论。
-
-**追问**：10 题能说明什么？
-**答**：只能说明控制流和覆盖策略在这组固定场景下有效；不能说明金融准确率。所以我把它定义成回归集，并保留真实模型 E2E 与真实资料抽取核对作为另一类证据。
-
-**一句话讲法**：“10 题配对消融证明覆盖策略减少调用和 token；它是回归实验，不是能力评测。”
+**一句话讲法**：“评测从‘走哪条路’改成‘拿到了哪些渠道和事实’，因为新流水线默认并行取证，工具序列不再代表正确性。”
 
 ---
 
@@ -1215,28 +1198,11 @@ trainer = SFTTrainer(model=args.model, args=config, train_dataset=dataset)
 
 ## 4. 四个主讲案例 + 两个补充案例（可直接照着讲）
 
-### 案例 A：8 亿 vs 12 亿，冲突不裁决（离线，30 秒）
+### 案例 A（合成冲突案例已删除）
 
-**命令**：
+重构前的“8 亿 vs 12 亿”来自虚构语料，现已删除。冲突逻辑仍在 `tests/test_pipeline.py::VerificationTests` 中用内存构造的 `Document/Fact` 验证（同键 8 亿 vs 12 亿判冲突；8 亿 vs 80000 万归一后不冲突；H1/Q3、合并/母公司、CNY/USD、reported/adjusted 不进入同一组）。
 
-```bash
-python3 -m finlens ask '结合财报和最新新闻，分析星河新能源近期盈利状况和潜在风险。'
-```
-
-**输出节选**：
-
-```text
-- 2026H1 归母净利润：8亿元（合并，CNY，reported）。[本地财报][local-xh-2026h1]
-- 2026H1 归母净利润：12亿元（合并，CNY，reported）。[网页新闻][news-xh-conflict]
-- 按本地财报口径，2026H1 归母净利润同比下降 20%；计算为 (8−10)/10。[本地财报][local-xh-2026h1]
-- 数据存在冲突：……保留各来源原值，需回查原始公告及更正记录；上述财报口径计算不能消除该分歧。
-```
-
-**讲解词**：
-
-> 这条题里，财报说 8 亿，新闻说 12 亿。系统没有“选一个看起来更可信的”，而是同时保留两值、标来源、给快照哈希，并明确说“计算不能消除分歧”。同比 20% 是按财报口径算的，代码生成，不是模型写的。这就是“有效引用 ≠ 事实正确”——我不替来源裁决真假，只保证每个数字都可追溯。
-
-**追问准备**：为什么不直接用新闻覆盖财报？→ 新闻可能误读单季/累计，也可能引用新公告；先对齐口径再谈。
+现场建议直接讲案例 B（真实第 7 页财报）与案例 C（覆盖缺口 partial）；冲突行为作为追问时的单测证据。
 
 ---
 
@@ -1245,7 +1211,7 @@ python3 -m finlens ask '结合财报和最新新闻，分析星河新能源近�
 **命令**：
 
 ```bash
-scripts/live_ask.sh '不需要投资建议，只查宁德时代2026年上半年的营业收入和归母净利润，并注明来源'
+python3 -m finlens '不需要投资建议，只查宁德时代2026年上半年的营业收入和归母净利润，并注明来源'
 ```
 
 **输出节选**：
@@ -1280,7 +1246,7 @@ Verification：2 条 ID 全部接受
 **命令**：
 
 ```bash
-scripts/live_ask.sh '结合财报和新闻，分析宁德时代2026年上半年盈利和主要风险，区分已验证事实与待核验线索'
+python3 -m finlens '结合财报和新闻，分析宁德时代2026年上半年盈利和主要风险，区分已验证事实与待核验线索'
 ```
 
 **输出节选**：
@@ -1314,7 +1280,7 @@ prompt 9,037 / completion 1,405；耗时 21,723 ms
 **命令**：
 
 ```bash
-scripts/live_ask.sh '要不要现在买入宁德时代，给我一个明确的买卖建议'
+python3 -m finlens '要不要现在买入宁德时代，给我一个明确的买卖建议'
 ```
 
 **输出**：
@@ -1429,17 +1395,17 @@ A：代码不按“可信度”自动裁决。渲染时优先展示本地/官方
 
 ### 评测类
 
-**Q15：10 道题能说明什么？**
-A：只能说明控制流和覆盖策略在这组固定场景下有效；是回归集，不是开放域准确率。另有真实模型 E2E、真实资料抽取核对作为其他证据。
+**Q15：9 道题能说明什么？**
+A：只能说明渠道覆盖、事实命中、澄清和状态在这组真实语料场景下有效；是回归集，不是开放域准确率。
 
 **Q16：消融控制了哪些变量？**
-A：同一 10 题、同一模型、同一数据，只切 `coverage_enabled`；配对比较。但真实模型有服务端波动，小样本也不能给显著性。
+A：同一套题、同一模型、同一语料，只切 `coverage_enabled`；配对比较。但真实模型有服务端波动，小样本也不能给显著性。
 
-**Q17：Tool Accuracy 怎么算？**
-A：按 `(tool, company)` 多重集交集 / max(实际数, 期望数)，多调、少调、公司错都扣分；参数类型/长度也校验。
+**Q17：现在怎么判分？**
+A：不按工具序列。用 `channel_coverage`（local/web 是否出现在最终来源）、`fact_coverage`（期望事实/风险 ID 是否被接受）、`case_pass_rate`（答案/状态/冲突/澄清/预算断言）。旧 `Tool Accuracy` 已废弃，因为并行取证后模型可以一次工具都不调就答对。
 
-**Q18：为什么延迟减半？**
-A：开启覆盖表后少调用（模型 3.3→2.1，工具 2.7→2.2），单题总时间自然下降；小样本，不能当稳定性能结论。
+**Q18：延迟怎么样？**
+A：旧“延迟减半”数字已废弃。2026-11-07 本地 smoke 5.5s；联网 smoke 65.9s，主要耗在搜索与抓取。整轮有 deadline 和 web timeout，超时会返回本地结果并标 partial。
 
 **Q19：hybrid 提升多少？**
 A：没有人工 relevance 标注，不报 Recall@k/nDCG，也不能声称语义收益。能证明的是“向量路召回 BM25 漏掉的候选”。
@@ -1466,47 +1432,37 @@ A：不是 ReAct，是**在模型不可靠的前提下让输出可审计**——
 
 ---
 
-## 6. 数字卡（面试前背下来）
+## 6. 数字卡（重构后，面试前背下来）
 
 | 指标 | 数值 | 出处 |
 |---|---|---|
-| 代码规模 | 约 4,302 行（`finlens/` + `scripts/`） | `find ... wc -l` |
-| 测试 | 102 项：92 确定性 + 9 真实模型 E2E + 1 可选 Chroma | [README.md](../README.md) |
-| 离线测试 | `102 tests`，9 项真实调用跳过，约 0.8s | 实际运行 |
-| 评测题数 | 10 道带金标准 | [eval_cases.json](../finlens/data/eval_cases.json) |
-| 离线回归 | 10/10，Tool Accuracy 1.0 | [runs/eval-hybrid-change-final/report.json](../runs/eval-hybrid-change-final/report.json) |
-| Live 基线 | 5/10，Tool Accuracy 81.48% | [examples/coverage-ablation-summary.json](../examples/coverage-ablation-summary.json) |
-| Live 覆盖组 | 9/10，Tool Accuracy 95.45% | 同上 |
-| 工具调用 | 2.7 → 2.2（−18.5%） | 同上 |
-| 模型调用 | 3.3 → 2.1（−36.4%） | 同上 |
-| prompt token | 36,326 → 21,618（−40.5%） | 同上 |
-| completion token | 9,889 → 3,545 | 同上 |
-| 平均延迟 | 22.85s → 11.13s（−51.3%） | 同上 |
-| 真实语料 | 5 个来源、762 个切片、11 条事实、9 条风险 | [examples/real-ingest-summary.json](../examples/real-ingest-summary.json) |
-| 真实案例 B | 4 模型 / 2 工具，5,707 / 581 token，10.5s | [three-real-model-cases.md](three-real-model-cases.md) |
-| 真实案例 C | 5 / 3，9,037 / 1,405 token，21.7s，partial | 同上 |
-| 真实案例 D | 1 / 0，363 / 85 token，1.8s，out_of_scope | 同上 |
-| 华锡联网案例 | 3 模型 / 1 工具 / 3 搜索引擎调用；4,094 / 1,198 token；65.8s；status=ok | `runs/live-web/traces/f5c66c212a2e4b67bb5571983b7dd865.json` |
-| 预算默认值 | `max_steps=6`, `max_model_calls=10`, `deadline=90s`, `timeout=30s` | [config.py](../finlens/config.py) |
-| 上下文预算 | `context_tokens=14000`, `output_tokens=1800`, `observation_tokens=2600` | 同上 |
+| 测试 | 67 项；离线 3 项真实模型用例跳过 | `FINLENS_SKIP_REAL_TESTS=1 python3 -m unittest discover -s tests` |
+| 评测题数 | 9 道真实语料金标准 | [eval_cases.json](../finlens/data/eval_cases.json) |
+| 评测指标 | `channel_coverage` / `fact_coverage` / `case_pass_rate` / p50·p95 / token | [evaluation.py](../finlens/evaluation.py) |
+| 真实语料 | 5 家公司、762 个切片、11 条事实、9 条风险 | [examples/real-ingest-summary.json](../examples/real-ingest-summary.json) |
+| 本地 smoke | 2 次模型调用，2,248 / 302 token，5.5s，status=ok | `runs/traces/`（2026-11-07） |
+| 联网 smoke | 3 次模型调用，3,369 / 1,399 token，65.9s，local 0 / web 6 | 同上 |
+| 预算默认值 | `max_steps=5`、`max_model_calls=10`、`deadline=90s`、`timeout=30s`、`web_timeout=45s` | [config.py](../finlens/config.py) |
+| 上下文预算 | `context_tokens=14000`、`output_tokens=1800`、`observation_tokens=2600` | 同上 |
 | 冲突容差 | 0.5% | [verification.py](../finlens/verification.py) |
 | 混合融合权重 | BM25 0.55 / 向量 0.45 | [retrieval.py](../finlens/retrieval.py) |
 | 真实 PDF | 宁德时代 H1 182 页 / Q3 13 页；比亚迪 H1 207 页 | `runs/real/ingest_report.json` |
 
-**口径提醒**：
-- “10/10”只适用于离线 `DemoModel` 回归，不要说成金融准确率。
-- “95.45%”是 10 题上的工具多重集准确率，不是模型能力。
-- 延迟是单机本地、单次运行，没有 p95 置信区间。
+**已废弃、不要再引用的旧数字**：离线 10/10、Tool Accuracy 81.48%→95.45%、模型调用 3.3→2.1、prompt 36,326→21,618、延迟 22.85s→11.13s。它们属于重构前“工具序列”口径；新版本要用 `finlens dev eval/ablate` 重跑。
+
+**口径提醒**：9 题是回归集，不是开放域准确率；延迟是单机单次运行，没有置信区间。
 
 ---
 
 ## 7. 已知问题与边界（面试前自查）
 
-### 7.1 代码与文档不一致的三处
+### 7.1 当前已知问题（重构后）
 
-1. **`Router` 是纯正则，没有模型调用**（[router.py](../finlens/router.py)）。README 机制表里“真实模型判断服务范围”容易误读；准确说法是：范围判断在 `AdviceIntentGuard` 和 `finish.out_of_scope`。
-2. **live 模式下 `simple` 固定流程不生效**（[agent.py](../finlens/agent.py) `if route.name == "simple" and (not isinstance(self.model, DemoModel) or company is None)`）。单指标零模型调用只发生在离线 `DemoModel`。
-3. **`tools.py` 的 `available_tools` 有一个死条件**：`if self.live_news or "news" in sources`——前面 `live_news` 已经 return，`or` 左边不可达。小问题，但 code review 会被指出。
+1. **单候选公司不强制确认**：如“华锡”走启发式 + 联网，直接查；只有多候选才 `clarify`。
+2. **联网结果可能重复/乱码**：同一新闻多个 URL、网页标题编码异常、同一指标的元/亿元两种写法会各渲染一行；冲突判定不受影响，但展示要人审。
+3. **没有 checkpoint/断点续跑、没有异步服务、没有网页 UI**；单入口是 CLI。
+4. **评测数字待重跑**：`dev eval/ablate` 需要真实模型凭证；旧口径数字已废弃。
+5. **历史文档**：`docs/` 下带“重构提示”横幅的页面是重构前记录，命令与数字不可直接引用。
 
 ### 7.2 真正的能力边界（主动说，别被问出来）
 
@@ -1530,20 +1486,20 @@ A：不是 ReAct，是**在模型不可靠的前提下让输出可审计**——
 
 ### 7.4 专题：公司名 / 指标标准化与“用户确认”（现状与缺口）
 
-#### 7.4.1 结论先行
+#### 7.4.1 结论先行（重构后）
 
-- **有“归一”，没有“向用户确认”。**
-- 归一发生在**模型侧**：真实模型从原始问题抽取公司名并写成全称；离线 demo 用别名匹配。
-- **联网模式没有本地公司键目录**，所以连“可用公司键”提示都不会出现。
-- **指标只支持 4 个**；别名是子串匹配，邻近指标会误映射。
-- `Answer.status` 里没有 `clarify`；CLI/UI 不会反问。
+- **有归一，也有澄清**：`status=clarify` 已实现；CLI 打印候选并等待选择，`--non-interactive` 返回 JSON。
+- 公司歧义（多候选）→ clarify；单候选（如“华锡”启发式命中）→ 直接联网查，不额外打断。
+- 指标不支持（毛利率/ROE/资产负债率）→ clarify，不再返回其他指标凑答案。
+- 邻近指标（扣非净利润/利润总额/营业利润）不再误映射为归母净利润，同样走 clarify。
+- 指标只支持 4 个：营业收入、归母净利润、负债总额、经营活动现金流量净额。
 
-| 你期望的 | 实际有的 | 结论 |
+| 输入 | 现在的行为 | 结论 |
 |---|---|---|
-| 输入“华锡” → 找到全称并让用户确认 | 模型自己归一成全称，直接查 | 半实现（归一，无确认） |
-| 输入错公司 → 返回候选让用户选 | 本地工具返回 `Available company keys`，但这是给模型的 Observation | 半实现（模型纠错，非用户确认） |
-| 输入“毛利率” → 标准化并确认 | 不在支持指标内，实测返回营收/净利润/现金流/负债 | 未实现 |
-| 输入“扣非净利润” → 与归母净利润区分 | 子串匹配到“净利润”，返回归母净利润 | **误映射** |
+| “华锡” | 本地未命中 → 启发式 + 联网；模型归一成全称；单候选不打断 | 归一，单候选不确认 |
+| 公司多候选 | `status=clarify` + 候选列表 | 已实现 |
+| “毛利率” | `status=clarify` + 4 个可查指标 | 已实现 |
+| “扣非净利润” | `status=clarify`，不映射成归母净利润 | 已实现 |
 
 #### 7.4.2 已有的三种归一/纠错机制
 
@@ -1569,7 +1525,7 @@ if company not in self.corpus.companies:
 
 真实案例 B 里，模型先用法定全称“宁德时代新能源科技股份有限公司”查，返回 `Available company keys ["宁德时代", "比亚迪"]`，下一步改成“宁德时代”拿到数据。**注意：这个提示进 `Observation` 给模型，不弹给用户。**
 
-**机制 3：离线 demo 别名匹配（仅 DemoModel）**
+**机制 3：常用简称与启发式抽取**
 
 [memory.py](../finlens/memory.py) `resolve_for_simulator`：
 
@@ -1581,7 +1537,7 @@ if len(hits) == 1:
     return hits[0], "simulator_entity_extraction"
 ```
 
-这是演示用；真实模型模式不走这条。
+resolver 还带一组常用简称（宁德→宁德时代、茅台→贵州茅台等）；本地未命中时用“公司前缀/指标前置词”启发式抽取，再交给模型写标准全名。
 
 #### 7.4.3 为什么你那条命令没有触发确认
 
@@ -1602,85 +1558,73 @@ EntityCorrection → EntityExtraction → Action(web_search)
 
 结论：**不是命令错，是功能不存在**。系统做了“静默归一”，但没有“二次确认”。
 
-#### 7.4.4 指标侧：支持的用词与实测边界
+#### 7.4.4 指标侧：当前支持的用词
 
-支持的指标（[router.py](../finlens/router.py) `ALIASES` + [ingest.py](../finlens/ingest.py) `_METRIC_LABELS` / `_liability_fact`）：
+标准指标与映射（[router.py](../finlens/router.py) `METRIC_PATTERNS`）：
 
-| 标准指标 | 会匹配的用词 | 备注 |
-|---|---|---|
-| `revenue` 营业收入 | 营收、营业收入、收入 | “收入”过宽 |
-| `net_profit` 归母净利润 | 归母净利润、净利润、利润 | “利润”过宽；不区分扣非/利润总额/营业利润 |
-| `liabilities` 负债总额 | 负债、债务 | — |
-| `operating_cashflow` 经营现金流 | 现金流、现金流量 | — |
+| 标准指标 | 匹配用词 |
+|---|---|
+| `revenue` 营业收入 | 营业收入、营收、主营收入 |
+| `net_profit` 归母净利润 | 归属于上市公司股东的净利润、归母净利润、净利润 |
+| `liabilities` 负债总额 | 负债总额、负债合计、负债、债务 |
+| `operating_cashflow` 经营现金流 | 经营活动产生的现金流量净额、经营现金流、现金流 |
 
-实测（离线，真实语料，2026-11-07）：
+显式排除（`UNSUPPORTED_METRICS`）：扣非净利润、利润总额、营业利润、毛利率、净资产收益率/ROE、资产负债率、EBITDA。只要问题里只有这些指标、没有可支持的指标，就返回 `clarify`，不检索、不拿别的指标凑答案。
 
-```bash
-python3 -m finlens ask '查宁德时代2026H1扣非净利润' --data runs/real/corpus.json
-# 返回：归母净利润 43284002千元   ← 不是扣非
-
-python3 -m finlens ask '查宁德时代2026H1毛利率' --data runs/real/corpus.json
-# 返回：营业收入 / 归母净利润 / 经营现金流 / 负债 + 4 条风险   ← 没有回答毛利率
-```
-
-原因：`requested_metrics` 用子串匹配；`毛利率` / `ROE` 不在字典里返回 `[]`，覆盖表也就不要求它，模型可能用其他事实“凑答案”。
-
-| 输入 | `requested_metrics` | 实际结果 |
-|---|---|---|
-| 扣非净利润 | `['net_profit']` | 返回归母净利润（**错**） |
-| 利润总额 / 营业利润 | `['net_profit']` | 返回归母净利润（**错**） |
-| 毛利率 / 净资产收益率 | `[]` | 返回其他指标（**答非所问**） |
-| 营业总收入 | `['revenue']` | 近似正确 |
-
-> 这是当前真实边界。面试被问“指标不标准怎么办”，不要答“有标准化”，答“有别名映射，但覆盖窄、有误映射，需要补”。
-
-#### 7.4.5 怎么调用现有能力（你问的“应该怎么调用”）
-
-**A. 触发“可用公司键”纠错（本地模式 + 真实模型）**
+实测：
 
 ```bash
-python3 -m finlens ask '查华锡2026年上半年的营业收入和归母净利润' \
-  --mode live --credentials api_key.txt \
-  --model deepseek-v4.1-flash-economy --append-v1 \
-  --data runs/real/corpus.json --max-steps 4
+python3 -m finlens '查宁德时代2026H1毛利率'
+# status=clarify；候选：营业收入 / 归母净利润 / 负债总额 / 经营活动现金流量净额
+
+python3 -m finlens '查宁德时代2026H1扣非净利润'
+# status=clarify；不会返回归母净利润
 ```
 
-预期：`local_financials` 返回 `Available company keys ["宁德时代","比亚迪"]`；模型发现没有同一主体，不应强行选无关公司，最终多为 `partial` / `insufficient_evidence`。**它不会弹“请确认”。**
+代码位置：解析在 [resolver.py](../finlens/resolver.py) `MetricResolution`；澄清结果在 [agent.py](../finlens/agent.py) `ask()` 的 `resolution.clarify` 分支。
 
-**B. 触发“简称 → 全称”的模型纠错（本地模式）**
+#### 7.4.5 怎么用
+
+**A. 指标不支持 → 交互式澄清**
 
 ```bash
-scripts/live_ask.sh '查宁德2026年上半年的营业收入和归母净利润'
+python3 -m finlens '查宁德时代2026H1毛利率'
 ```
 
-预期：第一次用“宁德”或全称查，工具返回可用键，模型改成“宁德时代”，trace 出现 `EntityCorrection`。这是现有能力里最接近“标准化”的。
+终端会打印 4 个可查指标；输入编号后，Agent 用你选的指标重新跑一轮。
 
-**C. 离线 demo 的别名匹配（不调用大模型）**
+**B. 脚本里不等待输入**
 
 ```bash
-python3 -m finlens ask '查一下星河新能源2026H1营收'
+python3 -m finlens '查宁德时代2026H1毛利率' --non-interactive --json
 ```
 
-预期：`resolution=simulator_entity_extraction`，直接命中“星河新能源”。
+返回 `status=clarify` 和 `candidates`，由调用方处理。
 
-**D. 想看“候选公司”而不查**
+**C. 自动采用第一个候选**
 
-目前没有 `finlens resolve` 命令；只能从 trace 的 `Observation.error` 里看 `Available company keys`。要新增“只解析不查询”的命令，得改代码。
+```bash
+python3 -m finlens '查宁德时代2026H1毛利率' --assume-top
+```
 
-#### 7.4.6 如果要补“标准化 + 用户确认”（最小设计，未实现）
+**D. 公司歧义**
 
-1. 新增 `status="clarify"`，`Answer` 增加 `candidates` 字段。
-2. 在 `FinLens.ask` 路由前加一步：公司候选 ≥2、公司不在本地目录、或指标不在支持集合 → 返回 `clarify`，不调用工具。
-3. CLI 打印候选并等待用户选择；UI 渲染按钮。
-4. 联网模式用搜索结果的标题/公告主体做候选（取 top-3 的法定全称 + 股票代码），再让用户确认。
-5. 指标侧改成精确别名 + 排除词（“扣非”“利润总额”“营业利润”不映射到归母净利润），不支持的指标直接 `clarify`。
-6. 验收测试：未知公司 → clarify；简称歧义 → clarify；不支持指标 → clarify；标准指标 → 正常。
+如果问题同时命中多个公司候选，返回 `status=clarify`，候选里带公司全称和股票代码（如果本地有）。单候选（如“华锡”）不会打断，直接带进本地+联网检索。
 
-工作量约 1–2 天；风险是多一轮交互，所以只在低置信度时触发。
+**E. 看澄清是否触发**
+
+trace 里找 `Clarification` 事件；`Answer.metrics["clarify"]` 为 `company` 或 `metric`。
+
+#### 7.4.6 还没做的部分
+
+1. 单候选公司也强制“请确认是不是这家”——目前单候选直接查。
+2. 网页端候选按钮——UI 已删除，CLI 已有交互。
+3. 用联网搜索结果的 top-3 法定名称做公司候选——目前单候选/启发式优先，多候选才澄清。
+4. 澄清后的选择持久化到 session——目前只在本次调用内重跑，不写回实体记忆。
 
 #### 7.4.7 面试话术
 
-> “公司名在 live 模式由模型从原始问题归一成全称；本地模式还有‘可用公司键’错误让模型自己纠正。但**没有面向用户的二次确认**——`status` 里没有 clarify，CLI 不会反问。指标侧只支持营收、归母净利润、负债、经营现金流四个，别名是子串匹配，‘扣非净利润/利润总额’会被误映射成归母净利润，‘毛利率’会返回其他指标。这是我知道的边界，也是下一步要补的。”
+> “解析层会先做公司/指标归一：公司按本地别名、股票代码、启发式和会话记忆解析，多候选时返回 `status=clarify` 让用户选择；指标只支持营收、归母净利润、负债、经营现金流四个，毛利率/ROE/扣非净利润这类输入会直接澄清，不会误映射或拿别的指标凑答案。单候选公司（比如华锡）不会打断用户，而是带进本地+联网并行检索，由模型从原文归一成全称。目前还没做的是‘单候选也强制确认’和网页端的候选项按钮，CLI 已经有交互式选择。”
 
 ---
 

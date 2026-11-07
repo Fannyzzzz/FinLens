@@ -10,7 +10,7 @@ from dataclasses import asdict, dataclass
 from .router import requested_metrics, requested_period, requested_risk_topics
 
 
-TOOL_SOURCE = {"local_financials": "local", "news_search": "news", "report_search": "report", "web_search": "news"}
+TOOL_SOURCE = {"local_financials": "local", "news_search": "news", "report_search": "report", "web_search": "web"}
 
 
 @dataclass
@@ -46,18 +46,22 @@ class CoveragePlanner:
         needs_report = "研报" in question 
         needs_numeric_crosscheck = needs_news and any(word in question for word in ("新闻", "核验", "交叉", "结合")) and "不同期间" not in question
         # Source-channel expectations are guidance, not hard completion gates.
-        # Independent reports can satisfy cross-checks without a news article.
-        web_only = self.registry.available_tools(company) == ["web_search"]
-        expected_sources = (["web"] if web_only else
-                            ["local"] + (["news"] if needs_news else []) + (["report"] if needs_report else []))
+        # The product pipeline always attempts local + web in parallel; missing
+        # channels are reported, not silently substituted.
+        local_enabled = getattr(self.registry, "local_enabled", True)
+        web_enabled = getattr(self.registry, "web_enabled", False)
+        expected_sources = ((["local"] if local_enabled else []) +
+                            (["web"] if web_enabled else []))
         source_seen = {
-            "local": any(d.source == "local" for d in store.documents.values()),
+            "local": any(d.origin == "local" for d in store.documents.values()),
             # An official filing mirrored by the web search is the same evidence
             # as the local filing snapshot, not independent news coverage.
-            "news": any(d.source == "news" and not d.source_kind.startswith("official_filing")
+            "news": any(d.origin == "local" and d.source == "news"
+                        and not d.source_kind.startswith("official_filing")
                         for d in store.documents.values()),
-            "report": any(d.source == "report" for d in store.documents.values()),
-            "web": bool(store.documents.values()) if web_only else False,
+            "report": any(d.origin == "local" and d.source == "report"
+                          for d in store.documents.values()),
+            "web": any(d.origin == "web" for d in store.documents.values()),
         }
         rows, missing = [], []
         for metric in metrics:
@@ -97,9 +101,11 @@ class CoveragePlanner:
         for tool, source in TOOL_SOURCE.items():
             if tool not in available_tools:
                 continue
-            can_address = ((source in expected_sources and not source_seen[source]) or
-                           (missing_kinds & {"metric", "risk"} and (source in ("local", "report", "news") or web_only and source == "news")) or
-                           ("crosscheck" in missing_kinds and (source == "news" or has_news_facts and source in ("local", "report"))))
+            can_address = ((source in expected_sources and not source_seen.get(source)) or
+                           (missing_kinds & {"metric", "risk"} and source in expected_sources) or
+                           ("crosscheck" in missing_kinds and
+                            (source in ("news", "report", "web") or
+                             has_news_facts and source in ("local", "report"))))
             tool_attempts = [a for a in attempts if a["tool"] == tool]
             if tool not in attempted and can_address:
                 next_tools.append(tool)

@@ -1,3 +1,5 @@
+> **重构提示（2026-11-07）**：本文记录重构前的实现或运行。`DemoModel`、合成演示数据、`demo/live`、`--web-only`、`live_ask.sh`、`ui_server.py` 已删除；当前用法见 [README](../README.md)，架构见 [architecture](architecture.md)。文中旧命令与旧评测数字不可直接复现或引用。
+
 # 真实大模型案例记录
 
 本文件只记录 **真实大模型 + 真实财报/网页原文** 的运行结果，不使用合成的星河新能源，也不使用 `DemoModel` 控制流模拟。

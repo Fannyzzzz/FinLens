@@ -3,8 +3,7 @@
 The production path is model-based: the classifier reads the whole question and
 must account for negation, quotation and mixed requests. The deterministic
 parser only validates the classifier's JSON; it never keyword-matches the user
-question. The offline DemoModel remains a simulator and is not used as a real
-intent classifier.
+question. The controller's offline scripted models never use this classifier.
 """
 import json
 import re

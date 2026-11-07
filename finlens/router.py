@@ -2,11 +2,22 @@ import re
 from dataclasses import dataclass
 
 
-ALIASES = {
-    "revenue": ("营收", "营业收入", "收入"),
-    "net_profit": ("归母净利润", "净利润", "利润"),
-    "liabilities": ("负债", "债务"),
-    "operating_cashflow": ("现金流", "现金流量"),
+# Canonical metric wording. Deliberately narrower than the old substring map:
+# "扣非净利润"/"利润总额"/"营业利润" must not be silently treated as 归母净利润.
+METRIC_PATTERNS = {
+    "revenue": ("营业收入", "营收", "主营收入"),
+    "net_profit": ("归属于上市公司股东的净利润", "归母净利润", "净利润"),
+    "liabilities": ("负债总额", "负债合计", "负债", "债务"),
+    "operating_cashflow": ("经营活动产生的现金流量净额", "经营活动现金流", "经营现金流", "现金流"),
+}
+UNSUPPORTED_METRICS = {
+    "扣非净利润": ("扣非净利润", "扣除非经常性损益"),
+    "利润总额": ("利润总额",),
+    "营业利润": ("营业利润",),
+    "毛利率": ("毛利率", "毛利"),
+    "净资产收益率": ("净资产收益率", "ROE"),
+    "资产负债率": ("资产负债率",),
+    "EBITDA": ("EBITDA",),
 }
 RISK_TOPICS = {
     "原材料": ("原材料", "锂价", "材料价格"),
@@ -18,12 +29,25 @@ RISK_TOPICS = {
 
 
 def requested_metrics(question):
-    metrics = [metric for metric, words in ALIASES.items() if any(word in question for word in words)]
+    metrics = []
+    for metric, words in METRIC_PATTERNS.items():
+        if any(word in question for word in words):
+            # Do not map adjacent profit metrics onto 归母净利润.
+            if metric == "net_profit" and any(
+                    label in question for label in ("扣非", "扣除非经常性损益", "利润总额", "营业利润", "毛利")):
+                if not any(word in question for word in ("归属于上市公司股东的净利润", "归母净利润")):
+                    continue
+            metrics.append(metric)
     if "盈利" in question:
         for metric in ("revenue", "net_profit"):
             if metric not in metrics:
                 metrics.append(metric)
     return metrics
+
+
+def unsupported_metrics(question):
+    return [name for name, words in UNSUPPORTED_METRICS.items()
+            if any(word in question for word in words)]
 
 
 def requested_period(question):
@@ -52,7 +76,8 @@ class Route:
 class Router:
     def route(self, question):
         metrics = requested_metrics(question)
-        complex_terms = ("分析", "风险", "比较", "对比", "同比", "环比", "新闻", "最新", "近期", "研报", "结合", "核验", "交叉", "冲突", "盈利", "趋势")
+        complex_terms = ("分析", "风险", "比较", "对比", "同比", "环比", "新闻", "最新", "近期",
+                         "研报", "结合", "核验", "交叉", "冲突", "盈利", "趋势")
         if len(metrics) == 1 and not any(word in question for word in complex_terms):
-            return Route("simple", "单一财务指标，可由固定财报查询流程回答")
+            return Route("simple", "单一财务指标")
         return Route("react", "需要多源证据、比较或风险分析")

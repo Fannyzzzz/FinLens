@@ -1,9 +1,9 @@
 # 数据接入与冲突演示
 
-运行时通过 `--data path/to/corpus.json` 替换语料。先登记公司，再添加带来源的文档，不需要修改控制器。演示默认 corpus 位于 `finlens/data/corpus.json`。真实资料可从 `finlens/data/real_sources.json` 中的官方 URL 抓取并自动抽取：
+运行时通过 `--data path/to/corpus.json` 替换语料。先登记公司，再添加带来源的文档，不需要修改控制器。默认真实语料位于 `runs/real/corpus.json`（合成演示语料已删除）。真实资料可从 `finlens/data/real_sources.json` 中的官方 URL 抓取并自动抽取：
 
 ```bash
-python3 -m finlens ingest --fetch
+python3 -m finlens dev ingest --fetch
 python3 scripts/validate_real_corpus.py
 ```
 
@@ -72,18 +72,16 @@ python3 scripts/validate_real_corpus.py
 
 默认数值比较仅考虑完全相同的维度。暂不支持 YTD 累计、滚动12个月、每股收益、比例指标、汇率转换与复杂财年映射；扩展前应先扩展 Schema 和单元测试，不能把不兼容字段塞进已有指标。`net_profit` 专指归母净利润，不可拿归母/扣非/总净利润混用。
 
-## 制造可复现冲突
+## 如何验证冲突逻辑
 
-默认已经包含：
+合成演示语料已删除，默认真实语料没有预设冲突。冲突行为在 `tests/test_pipeline.py` 中用内存构造的 `Document/Fact` 验证：同键 8 亿元 vs 12 亿元判冲突；8 亿元 vs 80000 万元单位归一后不判冲突；H1 vs Q3、合并 vs 母公司、CNY vs USD、reported vs adjusted 不进入同一比较组。要复现，运行：
 
-- `local-xh-2026h1 / xh-profit-h1`：2026H1 合并 CNY reported，8 亿元。
-- `news-xh-conflict / xh-profit-news`：相同维度，12 亿元。
-- `report-xh-risk / xh-profit-report`：相同维度，80000 万元，等于 8 亿元。
-
-运行 `python3 -m finlens ask '结合财报、新闻和研报分析A公司盈利风险'`。应保留 8、12、80000 三个原值，但识别前者与研报单位换算后一致，与新闻冲突。把新闻期间改为 2026Q3 后，该差异不应作为 2026H1 冲突。请复制语料后修改，以免污染基准评测。
+```bash
+python3 -m unittest tests.test_pipeline.VerificationTests -v
+```
 
 ## 真实新闻的边界
 
 博查搜索返回的引用链接先作为不可信线索。FinLens 只抓取通过 HTTPS/公网地址校验的来源，并把原文快照保存到 `runs/web_snapshots/`。文本 PDF 可复用已验证的财报表格抽取器；HTML 只接受在原文中有明确期间、指标、数值、单位及原文定位的数字事实。检索日期与网页发布日期分开显示；没有明确证据的数字仍保留为待核验项。
 
-只有具备原文数字、单位、期间和定位的网页证据才能进入自动冲突检测。搜索到与本地快照相同的官方财报时，按 `official_filing` 标记，不把同一原始文件的镜像误认为独立新闻核验；研报页面以 `source=report` 标记。`--web-only` 开启在线模式后只使用 `web_search`，不检索本地财报/研报内容；工具会搜索官方披露、新闻和研报并抓取原文。若同时载入快照语料，它仅用于公司别名解析，不作为在线回答证据。在线官方 PDF 按 `official_filing` 标记，新闻和研报按页面类型分类；官方披露的镜像不会冒充独立来源。
+只有具备原文数字、单位、期间和定位的网页证据才能进入自动冲突检测。搜索到与本地快照相同的官方财报时，按 `official_filing` 标记，不把同一原始文件的镜像误认为独立新闻核验；研报页面以 `source=report` 标记。默认流水线同时查询本地与联网渠道，每个文档带 `origin=local|web`；`--local-only` 只保留本地。联网官方 PDF 按 `official_filing` 标记，新闻和研报按页面类型分类；官方披露的镜像不会冒充独立来源。

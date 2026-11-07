@@ -65,10 +65,13 @@ class Document:
     snapshot_path: str = ""
     pending: List[Dict[str, str]] = field(default_factory=list)
     chunk_type: str = "page"
+    origin: str = "local"  # local corpus vs web fetch; used for channel coverage
 
     def __post_init__(self):
         if self.source not in SOURCES or not self.id or not self.company or not self.locator:
             raise ValueError("invalid source metadata")
+        if self.origin not in ("local", "web"):
+            raise ValueError("document origin must be local or web")
         date.fromisoformat(self.published_at)
         if not self.synthetic and any(not fact.evidence_text or fact.evidence_locator != self.locator
                                       for fact in self.facts):
@@ -116,3 +119,4 @@ class Answer:
     conflicts: List[Dict[str, Any]]
     sources: List[Dict[str, Any]]
     metrics: Dict[str, Any]
+    candidates: List[Dict[str, Any]] = field(default_factory=list)

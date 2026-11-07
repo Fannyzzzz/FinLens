@@ -1,3 +1,5 @@
+> **重构提示（2026-11-07）**：本文记录重构前的实现或运行。`DemoModel`、合成演示数据、`demo/live`、`--web-only`、`live_ask.sh`、`ui_server.py` 已删除；当前用法见 [README](../README.md)，架构见 [architecture](architecture.md)。文中旧命令与旧评测数字不可直接复现或引用。
+
 # 三个真实大模型典型案例
 
 这三条记录于 **2026-11-07** 实际调用 Chat Completions 接口，模型 trace 原值为 `live-chat-completions/deepseek-v4.1-flash-economy`。使用的是 `runs/real/corpus.json` 中的真实财报和官网新闻快照，不联网、不使用 `DemoModel`。

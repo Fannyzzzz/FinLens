@@ -1,9 +1,8 @@
 """Shared test helpers.
 
-Deterministic tests use explicit decision fixtures. They never import
-``DemoModel``: a scripted decision is test data, not a simulated Agent policy.
-Real-model end-to-end tests load local credentials explicitly and never print
-their values.
+Deterministic tests script model decisions and inject tool faults; they never
+call a real model. Real-model tests live in test_live_model.py and skip when no
+local credential is configured.
 """
 import json
 import os
@@ -15,6 +14,7 @@ from finlens.credentials import load_credentials
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 CREDENTIALS_PATH = PROJECT_ROOT / "api_key.txt"
 REAL_CORPUS_PATH = PROJECT_ROOT / "runs" / "real" / "corpus.json"
+TEST_CORPUS_PATH = PROJECT_ROOT / "tests" / "fixtures" / "real_corpus.json"
 DEFAULT_TEST_MODEL = "deepseek-v4.1-flash-economy"
 
 
@@ -37,6 +37,10 @@ def finish(claim_ids=None, risk_ids=None, completeness="complete",
     if out_of_scope:
         payload["out_of_scope"] = True
     return json.dumps({"thought": "整理已验证证据", "finish": payload}, ensure_ascii=False)
+
+
+def fixture_corpus():
+    return TEST_CORPUS_PATH if TEST_CORPUS_PATH.is_file() else REAL_CORPUS_PATH
 
 
 def live_model():

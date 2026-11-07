@@ -80,29 +80,44 @@ class Corpus:
 
 
 class ToolRegistry:
-    def __init__(self, corpus, live_news=False, faults=None, retrieval_mode="bm25"):
+    def __init__(self, corpus, sources=("local", "web"), faults=None, retrieval_mode="bm25"):
         self.corpus = corpus
-        self.live_news = live_news
+        self.sources = tuple(sources)
         self.retrieval_mode = retrieval_mode
         # Explicit test-only dependency injection, never inferred from user text.
         self.faults = {name: list(values) for name, values in (faults or {}).items()}
 
+    @property
+    def local_enabled(self):
+        return "local" in self.sources
+
+    @property
+    def web_enabled(self):
+        return "web" in self.sources
+
     def available_tools(self, company):
         """Tools backed by a configured source/index (even if this entity has no hits)."""
-        if self.live_news:
-            # Live mode is web-only: never silently mix in the fixed local corpus.
-            return ["web_search"]
-        sources = {doc.source for doc in self.corpus.documents}
-        available = ["local_financials"]
-        if self.live_news or "news" in sources:
-            available.append("news_search")
-        if "report" in sources:
-            available.append("report_search")
+        available = []
+        if self.local_enabled:
+            corpus_sources = {doc.source for doc in self.corpus.documents}
+            available.append("local_financials")
+            if "news" in corpus_sources:
+                available.append("news_search")
+            if "report" in corpus_sources:
+                available.append("report_search")
+        if self.web_enabled:
+            available.append("web_search")
         return available
 
     def call(self, name, arguments, resolved_company, timeout=15):
         if name not in TOOL_NAMES:
             return ToolResult("error", error="unknown_tool: choose a tool from the allowlist", retryable=True)
+        if name == "web_search" and not self.web_enabled:
+            return ToolResult("error", error="web_search_disabled: this run has sources=('local',)",
+                              retryable=False)
+        if name in ("local_financials", "news_search", "report_search") and not self.local_enabled:
+            return ToolResult("error", error="local_tools_disabled: this run has sources=('web',)",
+                              retryable=False)
         if set(arguments) != {"company", "query"} or any(not isinstance(v, str) for v in arguments.values()):
             return ToolResult("error", error="invalid_arguments: company and query strings required", retryable=True)
         company, query = arguments["company"], arguments["query"]
@@ -118,7 +133,7 @@ class ToolRegistry:
                 if fault == "error":
                     raise TimeoutError("injected timeout")
             metadata = {}
-            if self.live_news and name in ("web_search", "news_search"):
+            if name == "web_search" and self.web_enabled:
                 provider = os.environ.get("FINLENS_SEARCH_PROVIDER", "ensemble").strip().casefold()
                 providers = {"bocha": self._bocha_web, "doubao": self._doubao_web,
                              "anysearch": self._anysearch_web}
@@ -245,7 +260,7 @@ class ToolRegistry:
                     text=("博查联网搜索候选链接；原文抓取失败，标题与链接仅作为待核验线索。\n" +
                           item["title"] + "\n" + item["snippet"] + "\n" + item["url"]),
                     published_at=retrieved_at, locator=item["url"], synthetic=False,
-                    facts=[], risks=[], source_kind="search_lead",
+                    facts=[], risks=[], source_kind="search_lead", origin="web",
                     pending=[{"metric": "financial_claims", "reason": "original_fetch_failed:" + type(exc).__name__,
                               "locator": item["url"]}]))
                 fetch_errors.append({"url": item["url"], "error": type(exc).__name__})
@@ -386,7 +401,7 @@ class ToolRegistry:
                     text=(provider + " 搜索候选链接；原文抓取失败，结果只能作为待核验线索。\n" +
                           item["title"] + "\n" + str(item.get("snippet", ""))[:1200] + "\n" + item["url"]),
                     published_at=retrieved_at, locator=item["url"], synthetic=False,
-                    source_kind="search_lead", pending=[{"metric": "financial_claims",
+                    source_kind="search_lead", origin="web", pending=[{"metric": "financial_claims",
                     "reason": "original_fetch_failed:" + type(exc).__name__, "locator": item["url"]}]))
                 errors.append({"url": item["url"], "error": type(exc).__name__})
         return documents, fetched, errors

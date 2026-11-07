@@ -1,7 +1,7 @@
 """Read local credentials without printing them; exercise ONLY the model API.
 
 Accepts JSON, key=value, key: value, or URL/key labels on separate lines.
-Never sends this key to a search provider. News remains a synthetic fixture.
+Never sends this key to a search provider. Uses the real local filing corpus.
 """
 import argparse
 import json
@@ -50,9 +50,10 @@ def main():
                   "sentinel_received": "FINLENS_OK" in response, "latency_ms": round((time.perf_counter() - started) * 1000, 3)}
     print(json.dumps({"connection": connection}, ensure_ascii=False), flush=True)
     args.out.mkdir(parents=True, exist_ok=True)
-    config = Config(trace_dir=args.out / "traces", state_dir=args.out / "state", timeout_seconds=30, deadline_seconds=120)
-    answer = FinLens(config, model).ask("结合财报和最新新闻分析星河新能源盈利风险", session="live-smoke")
-    summary = {"connection": connection, "data_mode": "synthetic_fixture_no_search_api", "agent": {
+    config = Config(sources=("local",), trace_dir=args.out / "traces",
+                    state_dir=args.out / "state", timeout_seconds=30, deadline_seconds=120)
+    answer = FinLens(config, model).ask("查宁德时代2026年上半年营业收入和归母净利润", session="live-smoke")
+    summary = {"connection": connection, "data_mode": "real_corpus_local_only", "agent": {
         "status": answer.status, "conflicts": len(answer.conflicts), "metrics": answer.metrics, "trace": answer.trace_path,
         "answer": answer.text}}
     (args.out / "smoke.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")

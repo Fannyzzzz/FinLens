@@ -15,6 +15,7 @@ from scripts.export_training import _feedback, export
 from scripts.train_sft_example import load_prompt_completions
 from tests.support import action as build_action
 from tests.support import finish as build_finish
+from tests.support import fixture_corpus
 
 
 class ScriptedModel:
@@ -154,17 +155,20 @@ class HybridTrainingTests(unittest.TestCase):
             self.assertEqual(reopened.collection.count(), 3)
 
     def test_export_includes_feedback_and_keeps_future_out_of_sft_prompt(self):
-        corpus = Corpus(Config.data_path)
+        corpus = Corpus(fixture_corpus())
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            registry = ToolRegistry(corpus, faults={"local_financials": ["error"]})
+            registry = ToolRegistry(corpus, sources=("local",),
+                                    faults={"news_search": ["error", "error"]})
             model = ScriptedModel([
-                build_action("星河新能源", "local_financials", "营业收入 净利润", "先查财报"),
-                build_action("星河新能源", "report_search", "盈利 风险 研报", "切换研报渠道"),
+                build_action("宁德时代", "news_search", "盈利 风险 新闻", "先查新闻"),
+                build_action("宁德时代", "local_financials", "营业收入 净利润", "新闻失败后切换财报"),
                 build_finish(completeness="partial"),
             ])
-            answer = FinLens(Config(state_dir=root / "state", trace_dir=root / "traces"),
-                             model, registry).ask("分析星河新能源盈利风险")
+            answer = FinLens(Config(data_path=fixture_corpus(), sources=("local",),
+                                    coverage_enabled=False,
+                                    state_dir=root / "state", trace_dir=root / "traces"),
+                             model, registry).ask("分析宁德时代2026H1盈利风险")
             output = root / "train.jsonl"
             count = export([answer.trace_path], output)
             rows = [json.loads(line) for line in output.read_text().splitlines()]
@@ -172,8 +176,8 @@ class HybridTrainingTests(unittest.TestCase):
             self.assertGreaterEqual(count, 2)
             first = rows[0]
             self.assertEqual(first["system_prompt"], first["messages"][0]["content"])
-            self.assertEqual(first["user_query"], "分析星河新能源盈利风险")
-            self.assertEqual(first["action"]["tool"], "local_financials")
+            self.assertEqual(first["user_query"], "分析宁德时代2026H1盈利风险")
+            self.assertEqual(first["action"]["tool"], "news_search")
             self.assertEqual(first["environment_feedback"]["status"], "error")
             self.assertFalse(first["sft_eligible"])
             self.assertNotIn("TimeoutError", first["messages"][1]["content"])
@@ -196,16 +200,15 @@ class HybridTrainingTests(unittest.TestCase):
         self.assertEqual(feedback["error"], "evidence_gap")
 
     def test_agent_hybrid_mode_emits_fused_ranking_trace(self):
-        corpus = Corpus(Config.data_path)
+        corpus = Corpus(fixture_corpus())
         with tempfile.TemporaryDirectory() as temporary, patch("finlens.agent.VectorIndex", return_value=FakeVector()):
             root = Path(temporary)
-            registry = ToolRegistry(corpus, retrieval_mode="hybrid")
-            config = Config(state_dir=root / "state", trace_dir=root / "traces", retrieval_mode="hybrid")
-            model = ScriptedModel([
-                build_action("星河新能源", "local_financials", "营业收入 净利润", "先查财报"),
-                build_finish(),
-            ])
-            answer = FinLens(config, model, registry).ask("分析星河新能源盈利风险")
+            registry = ToolRegistry(corpus, sources=("local",), retrieval_mode="hybrid")
+            config = Config(data_path=fixture_corpus(), sources=("local",),
+                            state_dir=root / "state", trace_dir=root / "traces",
+                            retrieval_mode="hybrid")
+            model = ScriptedModel([build_finish(claim_ids=["catl-2026-h1:revenue"])])
+            answer = FinLens(config, model, registry).ask("查宁德时代2026H1营业收入")
             events = json.loads(Path(answer.trace_path).read_text())["events"]
             reranks = [event for event in events if event["kind"] == "Rerank"]
             self.assertTrue(reranks)

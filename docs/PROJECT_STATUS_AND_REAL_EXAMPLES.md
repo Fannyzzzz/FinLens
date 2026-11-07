@@ -1,3 +1,5 @@
+> **重构提示（2026-11-07）**：本文记录重构前的实现或运行。`DemoModel`、合成演示数据、`demo/live`、`--web-only`、`live_ask.sh`、`ui_server.py` 已删除；当前用法见 [README](../README.md)，架构见 [architecture](architecture.md)。文中旧命令与旧评测数字不可直接复现或引用。
+
 # FinLens 最新联网搜索实测
 
 更新时间：2026-11-02。本文只记录最新一次三引擎联合实测，不累积旧案例。
