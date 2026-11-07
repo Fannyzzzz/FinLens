@@ -71,15 +71,18 @@ python3 scripts/eval_decision.py --split runs/sft/test.jsonl --out runs/sft/eval
 | claim F1 | 0.0 | **0.782** |
 | risk F1 | 0.0 | 0.750 |
 | completeness 准确率 | 0% | **78.9%** |
-| 生成延迟 | 9.76s | **4.35s**（输出短且会停） |
+| 生成延迟（192 token 预算） | 9.76s | **4.35s**（输出短且会停） |
 
-口径：解析失败的输出 claim/risk/completeness 一律记 0（不按“双空=全对”计）；F1 基于集合交集。
+口径：解析失败的输出 claim/risk/completeness 一律记 0（不按“双空=全对”计）；F1 基于集合交集。把生成预算提到 256 token 后 7 条失败依旧（json_rate 不变），排除截断因素。
 
-### 失败模式（tuned，7 条解析失败）
+### 失败模式（tuned，7 条解析失败 = 真实 schema 缺陷）
 
-- 4 条是**多指标长输出被 max_new_tokens=192 截断**——评估侧伪影，256 token 预算下可消除
-- 3 条是本地无数据题（华锡/600519）模型选错渠道或输出残缺
-- 5 条 finish claim F1<1：其中 3 条为本地无数据题选错，2 条多指标漏选/多选
+- 3 条多指标题（“负债总额和归母净利润”）输出缺 `risk_ids` 键 → Schema 校验拒绝
+- 1 条输出既无 `action` 也无 `finish` 键
+- 3 条本地无数据题（华锡/600519）选错渠道
+- 另有 5 条 finish claim F1<1：多指标漏选/多选，或本地无数据题选错 ID
+
+改进方向都在数据侧：补多指标必须带全键的样本、补无数据题应走 `action` 或 `abstain` 的样本——不是解码参数问题。
 
 ## 5. 已知边界（诚实版）
 
