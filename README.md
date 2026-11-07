@@ -127,7 +127,9 @@ python3 -m finlens dev eval --out runs/eval
 python3 -m finlens dev ablate --out runs/ablation
 ```
 
-报告字段：`channel_coverage`、`fact_coverage`、`case_pass_rate`、`p50/p95` 延迟、模型/工具调用、provider token。旧版的 `tool_accuracy` 与旧数字（81.48%→95.45%）**不再适用于新流水线**，需要重新跑。
+报告字段：`channel_coverage`、`fact_coverage`、`case_pass_rate`、`p50/p95` 延迟、模型/工具调用、provider token。
+
+当前一轮：9/9 通过，`channel_coverage=1.0`、`fact_coverage=1.0`，平均 5.44s / p95 8.18s，16 次模型调用，15,690 / 2,963 token（`runs/eval-refactor/report.json`）。覆盖策略开/关在新流水线上差值为 0，属于负结果，不建议当简历亮点。旧版 `tool_accuracy` 与旧数字（81.48%→95.45%）**不再适用**。
 
 ---
 

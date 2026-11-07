@@ -166,7 +166,7 @@ def evaluate(output, model_factory=CompatibleChatModel, repeat=1, progress=None,
     summary = {
         "backend": backend,
         "data_mode": "real_corpus",
-        "interpretation": "结果指标检查渠道/事实/冲突/澄清，不检查模型走了哪条工具路径；10 题量级仍是回归集，不代表开放域准确率。",
+        "interpretation": "结果指标检查渠道/事实/冲突/澄清，不检查模型走了哪条工具路径；9 题量级仍是回归集，不代表开放域准确率。",
         "cases": len(results),
         "passed": sum(r["passed"] for r in results),
         "coverage_enabled": coverage_enabled,

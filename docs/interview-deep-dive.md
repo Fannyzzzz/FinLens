@@ -1439,6 +1439,8 @@ A：不是 ReAct，是**在模型不可靠的前提下让输出可审计**——
 | 测试 | 67 项；离线 3 项真实模型用例跳过 | `FINLENS_SKIP_REAL_TESTS=1 python3 -m unittest discover -s tests` |
 | 评测题数 | 9 道真实语料金标准 | [eval_cases.json](../finlens/data/eval_cases.json) |
 | 评测指标 | `channel_coverage` / `fact_coverage` / `case_pass_rate` / p50·p95 / token | [evaluation.py](../finlens/evaluation.py) |
+| 重构后 eval | 9/9；channel 1.0 / fact 1.0；mean 5.44s / p95 8.18s；16 次调用；15,690 / 2,963 token | `runs/eval-refactor/report.json` |
+| 覆盖消融 | 9/9 vs 9/9，差值 0（负结果） | `runs/ablation-refactor/comparison.json` |
 | 真实语料 | 5 家公司、762 个切片、11 条事实、9 条风险 | [examples/real-ingest-summary.json](../examples/real-ingest-summary.json) |
 | 本地 smoke | 2 次模型调用，2,248 / 302 token，5.5s，status=ok | `runs/traces/`（2026-11-07） |
 | 联网 smoke | 3 次模型调用，3,369 / 1,399 token，65.9s，local 0 / web 6 | 同上 |

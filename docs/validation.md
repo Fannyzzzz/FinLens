@@ -52,16 +52,43 @@ python3 -m finlens '查华锡2026年上半年的营业收入和归母净利润' 
 
 这条同时暴露两个边界：联网结果里同一新闻的标题会重复/乱码；两条“营收/净利润”可能以不同单位重复渲染。已在文档与测试中保留，不当作稳定能力。
 
-## 待重跑的评测
-
-`dev eval/ablate` 需要真实模型凭证。当前没有把重构后的新数字写进本文，避免拿旧口径冒充新成绩。
+## 重构后评测（2026-11-07）
 
 ```bash
-python3 -m finlens dev eval --out runs/eval --repeat 1
-python3 -m finlens dev ablate --out runs/ablation --repeat 1
+python3 -m finlens dev eval --out runs/eval-refactor --repeat 1
 ```
 
-报告关注：`channel_coverage`、`fact_coverage`、`case_pass_rate`、p50/p95 延迟、模型/工具调用、provider token。
+| 指标 | 值 |
+|---|---|
+| cases / passed | 9 / 9 |
+| case_pass_rate | 1.0 |
+| channel_coverage | 1.0 |
+| fact_coverage | 1.0 |
+| 延迟 mean / p50 / p95 / max | 5,441 / 5,366 / 8,180 / 8,180 ms |
+| 模型调用 | 16（均值 1.78/题） |
+| prompt / completion | 15,690 / 2,963 |
+
+报告：`runs/eval-refactor/report.json`。
+
+这是一轮真实模型 + 真实语料的本地回归；样本 9 题，不代表开放域准确率。
+
+## 覆盖策略消融（负结果）
+
+```bash
+python3 -m finlens dev ablate --out runs/ablation-refactor --repeat 1
+```
+
+| 指标 | 关闭覆盖表 | 开启覆盖表 |
+|---|---:|---:|
+| 通过 | 9/9 | 9/9 |
+| channel_coverage | 1.0 | 1.0 |
+| fact_coverage | 1.0 | 1.0 |
+| 模型调用均值 | 1.78 | 1.78 |
+| 平均延迟 | 6,117 ms | 5,456 ms |
+
+差值全部为 0（延迟差是噪声）。原因：新流水线先由 `EvidenceBroker` 并行取本地+联网，覆盖表只影响模型下一轮的提示和缺口展示，不再决定“先查哪个渠道”，所以在这个 9 题集上不产生可测的结果差异。
+
+**不要把旧版“覆盖表提升工具准确率/降低调用”的数字套到新版本**。如果简历需要消融，应改成有实际变量的实验（例如 local-only vs local+web、BM25 vs hybrid、有/无澄清），而不是保留一个 0 差值结论。
 
 ## 历史材料
 
