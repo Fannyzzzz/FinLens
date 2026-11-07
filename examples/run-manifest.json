@@ -1,0 +1,33 @@
+{
+  "validation_date": "2026-10-28",
+  "python": "3.9.6",
+  "model": "live-chat-completions/deepseek-v4.1-flash-economy",
+  "data_mode": "synthetic_fixture",
+  "prompt_sha256": "db0913ff6ef76a35f907537e01758a00a763472d010f29ba520f19e56c0627e1",
+  "source_sha256": {
+    "finlens/__init__.py": "3e0f9022ee17ad41c8311cb8847d11d8b4363f974dd8b7df0422e6e212a2f474",
+    "finlens/__main__.py": "935a1c1166b0c1ea35a82256345000bf2c73ded718d77773bc27a71ecce28f7d",
+    "finlens/agent.py": "84cdf86765905c66310e46ac2310634b4125434c37f9842c5e841f6619746cdb",
+    "finlens/cli.py": "83288748135470be36cc0bfc849ef930e292c11ca07f6cc10ba986a183dd52d7",
+    "finlens/config.py": "c2071289175aa15a8d546a3e7f43837cc15ea1c2da16928b806a67038662153a",
+    "finlens/credentials.py": "122e3ff06258c812fb9465478b630dc5a8e3c405e501e900d3d11dba9a8f18dd",
+    "finlens/data/corpus.json": "2782a7aa50c1f4f9d1aec7f447378fa7f8791314bbd49e30691381110b9e773d",
+    "finlens/data/eval_cases.json": "35651a00b2f8c5ba315cae864394836165b0c5ca470fada41964dc1612446499",
+    "finlens/evaluation.py": "abdcf200d9b68c2b43b37fd512a04279bbfa09d824e7fe17d647aa1887dff237",
+    "finlens/memory.py": "f8ea633e1ba8f51b378b0374c8a0673bd043a2db39fde3d951b8528af37be15b",
+    "finlens/model.py": "716392ef207ac992276592fe45469b7e107aa0336b814dda5cd2d34ec0c85a49",
+    "finlens/parsing.py": "fb9a137a9f120f0e33737a6fd4410a0e15398266798dc3a2eb416370c9e4a669",
+    "finlens/retrieval.py": "a20ad3a9a3e4159231ef2dd7ad25476ded3f6f5a7922fba1a2920e70a8245add",
+    "finlens/router.py": "f23b804513f3783f229bc45e5d54e5b15c3f6caec2b831af3cc140f11f2a0b49",
+    "finlens/schema.py": "653e7b9f68efcbc2de1e2caad8265f3835305ab105ff61d3563c58c91ac94817",
+    "finlens/tools.py": "44b852ac5aaa5e4829dc5d761e72fc242139e44b9789f4557292a733c2d391f5",
+    "finlens/trace.py": "7a0a54f526e2844475f1d72d1292fe44d95a90dff8e66b1d5091e1c3a993acf5",
+    "finlens/transport.py": "85b85348c25d676532dff23c070e0814c9070c999d535b8856c0db7f71956f55",
+    "finlens/verification.py": "8d471ac5a27650c7b7a53440ef84b2b592b2756f31108599f3d6ecd61ae9e73a",
+    "scripts/demo.py": "6e93f64acb234ed7309723a0095a748cc409d46aae1eba2450941c43d93b19ec",
+    "scripts/export_training.py": "69eb134f763debd614a30a65bc87512777de980d8b9ab2ac0c697f58217edc5a",
+    "scripts/live_smoke.py": "27c75ae7e38a696076c641d1320e42df63377fdfefeb15206187cb3e96096371",
+    "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "tests/test_finlens.py": "9562c27177e152cfce9268cdb9d2e6a101f1ab407f05ef00d27faf3ed4946e57"
+  }
+}

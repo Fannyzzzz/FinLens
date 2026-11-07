@@ -1,0 +1,78 @@
+{
+  "baseline": {
+    "backend": "live-chat-completions/deepseek-v4.1-flash-economy",
+    "data_mode": "synthetic_fixture",
+    "interpretation": "离线策略模拟器只测控制流回归；live模型+fixture可测调度，均不能代表真实金融准确率。",
+    "cases": 10,
+    "passed": 5,
+    "coverage_enabled": false,
+    "tool_accuracy": 0.8148148148148148,
+    "tool_accuracy_definition": "sum(multiset_intersection(actual(tool,company),gold))/sum(max(actual_count,gold_count)); invalid arguments and extra calls are penalized",
+    "case_pass_rate": 0.5,
+    "evidence_checks_pass_rate": 1.0,
+    "latency_ms": {
+      "mean": 22851.174,
+      "p50": 28726.171,
+      "p95": 37583.442,
+      "max": 37583.442
+    },
+    "latency_scope": "per case, includes all turns, local persistence and trace reads; excludes model construction and corpus setup",
+    "tool_calls": {
+      "total": 27,
+      "mean": 2.7
+    },
+    "model_calls": {
+      "total": 33,
+      "mean": 3.3
+    },
+    "provider_usage": {
+      "prompt_tokens": 36326,
+      "completion_tokens": 9889,
+      "reported_calls": 32,
+      "note": "仅统计模型服务返回 usage 的调用；缺失为 null，不当作零消耗"
+    }
+  },
+  "coverage": {
+    "backend": "live-chat-completions/deepseek-v4.1-flash-economy",
+    "data_mode": "synthetic_fixture",
+    "interpretation": "离线策略模拟器只测控制流回归；live模型+fixture可测调度，均不能代表真实金融准确率。",
+    "cases": 10,
+    "passed": 9,
+    "coverage_enabled": true,
+    "tool_accuracy": 0.9545454545454546,
+    "tool_accuracy_definition": "sum(multiset_intersection(actual(tool,company),gold))/sum(max(actual_count,gold_count)); invalid arguments and extra calls are penalized",
+    "case_pass_rate": 0.9,
+    "evidence_checks_pass_rate": 0.9,
+    "latency_ms": {
+      "mean": 11127.575,
+      "p50": 10431.545,
+      "p95": 29420.302,
+      "max": 29420.302
+    },
+    "latency_scope": "per case, includes all turns, local persistence and trace reads; excludes model construction and corpus setup",
+    "tool_calls": {
+      "total": 22,
+      "mean": 2.2
+    },
+    "model_calls": {
+      "total": 21,
+      "mean": 2.1
+    },
+    "provider_usage": {
+      "prompt_tokens": 21618,
+      "completion_tokens": 3545,
+      "reported_calls": 20,
+      "note": "仅统计模型服务返回 usage 的调用；缺失为 null，不当作零消耗"
+    }
+  },
+  "delta": {
+    "case_pass_rate": 0.4,
+    "evidence_checks_pass_rate": -0.1,
+    "tool_calls_mean": -0.5,
+    "model_calls_mean": -1.2,
+    "latency_mean_ms": -11723.599,
+    "provider_prompt_tokens": -14708,
+    "provider_completion_tokens": -6344
+  },
+  "note": "配对样例和模型设置相同；live 模型仍有服务端波动，延迟只作观察，不是显著性证明。"
+}

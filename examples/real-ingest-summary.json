@@ -1,0 +1,78 @@
+{
+  "as_of": "2026-10-28",
+  "sources": [
+    {
+      "id": "catl-2026-h1",
+      "company": "宁德时代",
+      "url": "https://static.cninfo.com.cn/finalpage/2026-07-25/1225441586.PDF",
+      "published_at": "2026-07-25",
+      "pages": 182,
+      "facts": 4,
+      "risks": 4,
+      "sha256": "d96b5d49ae75bec5913d032de781873565f5405bf99fd8b011eab152549862b9"
+    },
+    {
+      "id": "byd-2026-h1",
+      "company": "比亚迪",
+      "url": "https://disc.static.szse.cn/download/disc/disk03/finalpage/2026-08-29/56e933c9-717e-42bd-8c21-3a0a11b8d2d0.PDF",
+      "published_at": "2026-08-29",
+      "pages": 207,
+      "facts": 4,
+      "risks": 5,
+      "sha256": "2648a8c4ebf637da4eeb79e58791c1faf457daa687914e325ff37d1b9676a48c"
+    },
+    {
+      "id": "catl-2026-q3",
+      "company": "宁德时代",
+      "url": "https://static.cninfo.com.cn/finalpage/2026-10-21/1225613175.PDF",
+      "published_at": "2026-10-21",
+      "pages": 13,
+      "facts": 3,
+      "risks": 0,
+      "sha256": "476611fe240b90088319c852de4e89d8ab1537b858d2ffbca573af5f8c5419b3"
+    },
+    {
+      "id": "catl-2026-10-27",
+      "company": "宁德时代",
+      "url": "https://www.catl.com/news/10337.html",
+      "published_at": "2026-10-27",
+      "pages": 1,
+      "facts": 0,
+      "risks": 0,
+      "sha256": "2f41efe6b9f8e40780a8c6a56fb0273e3e24991656d023311642979a340d4f4f"
+    },
+    {
+      "id": "byd-2026-10-27",
+      "company": "比亚迪",
+      "url": "https://media.byd.com/byd-officially-joins-the-united-nations-global-compact/?lang=eng",
+      "published_at": "2026-10-27",
+      "pages": 1,
+      "facts": 0,
+      "risks": 0,
+      "sha256": "ae0a20fef8c75ee861418be29f54410e791f5744fb4c6f616584ee34e54fffad"
+    }
+  ],
+  "document_count": 762,
+  "fact_count": 11,
+  "risk_count": 9,
+  "pending": [
+    {
+      "source_id": "catl-2026-q3",
+      "metric": "operating_cashflow",
+      "reason": "current_period_column_is_blank",
+      "locator": "https://static.cninfo.com.cn/finalpage/2026-10-21/1225613175.PDF#page=1"
+    },
+    {
+      "source_id": "catl-2026-10-27",
+      "metric": "financial_claims",
+      "reason": "news_text_not_promoted_without_verified_numeric_context",
+      "locator": "https://www.catl.com/news/10337.html"
+    },
+    {
+      "source_id": "byd-2026-10-27",
+      "metric": "financial_claims",
+      "reason": "news_text_not_promoted_without_verified_numeric_context",
+      "locator": "https://media.byd.com/byd-officially-joins-the-united-nations-global-compact/?lang=eng"
+    }
+  ]
+}

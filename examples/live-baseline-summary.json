@@ -1,0 +1,18 @@
+{
+  "backend": "live-chat-completions/deepseek-v4.1-flash-economy",
+  "data_mode": "synthetic_fixture",
+  "interpretation": "离线策略模拟器只测控制流回归；live模型+fixture可测调度，均不能代表真实金融准确率。",
+  "cases": 10,
+  "passed": 4,
+  "tool_accuracy": 0.7857142857142857,
+  "tool_accuracy_definition": "sum(multiset_intersection(actual(tool,company),gold))/sum(max(actual_count,gold_count)); invalid arguments and extra calls are penalized",
+  "case_pass_rate": 0.4,
+  "evidence_checks_pass_rate": 0.8,
+  "latency_ms": {
+    "mean": 20984.399,
+    "p50": 24363.858,
+    "p95": 36577.287,
+    "max": 36577.287
+  },
+  "latency_scope": "per case, includes all turns, local persistence and trace reads; excludes model construction and corpus setup"
+}

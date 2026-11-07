@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "finlens-agent"
+version = "0.1.0"
+description = "Auditable fundamental research agent with handwritten ReAct and evidence verification"
+requires-python = ">=3.9"
+dependencies = []
+
+[project.optional-dependencies]
+rag = ["chromadb>=1.4,<2", "sentence-transformers>=3.4.1,<4"]
+
+[project.scripts]
+finlens = "finlens.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["finlens*"]
+
+[tool.setuptools.package-data]
+finlens = ["data/*.json"]

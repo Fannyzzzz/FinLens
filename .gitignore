@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env
+api_key.txt
+.DS_Store
+*.egg-info/
+build/
+dist/
+runs/
+.finlens/
+*.safetensors
