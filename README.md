@@ -150,6 +150,10 @@ FINLENS_SKIP_REAL_TESTS=1 python3 -m unittest discover -s tests -v
 
 ---
 
+## 离线 SFT 对照（可选实验）
+
+`scripts/` 里包含一套决策 LoRA 实验：规则标注的决策样本（`build_sft_dataset.py`）→ Qwen2.5-0.5B LoRA（`train_lora.py`，支持 checkpoint/续训/早停）→ base vs tuned 决策评估（`eval_decision.py`）。61 条留出 test：JSON 合法率 1.6%→88.5%，action 工具/公司准确率 0→100%，claim F1 0→0.78。详见 [docs/sft.md](docs/sft.md)。线上仍使用 hosted 模型，此实验不进产品路径。
+
 ## 边界（主动说，别被问出来）
 
 - 没有多智能体、没有 checkpoint/断点续跑、没有异步/部署服务、没有网页 UI。
