@@ -52,43 +52,61 @@ python3 -m finlens '查华锡2026年上半年的营业收入和归母净利润' 
 
 这条同时暴露两个边界：联网结果里同一新闻的标题会重复/乱码；两条“营收/净利润”可能以不同单位重复渲染。已在文档与测试中保留，不当作稳定能力。
 
-## 重构后评测（2026-11-07）
+## 重构后评测（30 题，2026-11-07）
 
 ```bash
-python3 -m finlens dev eval --out runs/eval-refactor --repeat 1
+python3 -m finlens dev eval --out runs/eval-30 --repeat 1
 ```
 
 | 指标 | 值 |
 |---|---|
-| cases / passed | 9 / 9 |
+| cases / passed | 30 / 30 |
 | case_pass_rate | 1.0 |
 | channel_coverage | 1.0 |
 | fact_coverage | 1.0 |
-| 延迟 mean / p50 / p95 / max | 5,441 / 5,366 / 8,180 / 8,180 ms |
-| 模型调用 | 16（均值 1.78/题） |
-| prompt / completion | 15,690 / 2,963 |
+| 延迟 mean / p50 / p95 / max | 5,937 / 5,037 / 13,243 / 13,271 ms |
+| 模型调用 | 57（均值 1.90/题） |
+| 工具调用 | 2（均值 0.067/题） |
+| prompt / completion | 55,031 / 11,104 |
 
-报告：`runs/eval-refactor/report.json`。
+报告：`runs/eval-30/report.json`。
 
-这是一轮真实模型 + 真实语料的本地回归；样本 9 题，不代表开放域准确率。
+覆盖：11 单指标、4 多指标、3 风险、2 期间/跨公司、5 不支持指标、2 意图守卫、2 股票代码/无本地财报、1 多轮。仍是回归集，不代表开放域准确率。
 
-## 覆盖策略消融（负结果）
+## sources 消融（6 题子集）
 
 ```bash
-python3 -m finlens dev ablate --out runs/ablation-refactor --repeat 1
+python3 -m finlens dev ablate --variant sources --out runs/ablation-sources-6 --repeat 1 --limit 6
 ```
 
-| 指标 | 关闭覆盖表 | 开启覆盖表 |
+| 指标 | local | local+web |
 |---|---:|---:|
-| 通过 | 9/9 | 9/9 |
+| 通过 | 6/6 | 6/6 |
 | channel_coverage | 1.0 | 1.0 |
-| fact_coverage | 1.0 | 1.0 |
-| 模型调用均值 | 1.78 | 1.78 |
-| 平均延迟 | 6,117 ms | 5,456 ms |
+| web_coverage | 0.0 | 1.0 |
+| 平均延迟 | 6.1s | 64.1s |
+| 模型调用均值 | 2.0 | 3.83 |
+| 搜索调用 | 0 | 18 |
 
-差值全部为 0（延迟差是噪声）。原因：新流水线先由 `EvidenceBroker` 并行取本地+联网，覆盖表只影响模型下一轮的提示和缺口展示，不再决定“先查哪个渠道”，所以在这个 9 题集上不产生可测的结果差异。
+结论：在本地已能回答的题上，联网不增加事实覆盖，只增加 web 渠道、延迟和调用；它更适合本地无数据/需要外部核验的场景。跨来源重复事实已做 canonical 化（本地/官方优先，0.5% 容差）。
 
-**不要把旧版“覆盖表提升工具准确率/降低调用”的数字套到新版本**。如果简历需要消融，应改成有实际变量的实验（例如 local-only vs local+web、BM25 vs hybrid、有/无澄清），而不是保留一个 0 差值结论。
+## retrieval 消融（30 题）
+
+```bash
+python3 -m finlens dev ablate --variant retrieval --out runs/ablation-retrieval-30 --repeat 1
+```
+
+| 指标 | BM25 | hybrid |
+|---|---:|---:|
+| 通过 | 30/30 | 30/30 |
+| channel/fact | 1.0 / 1.0 | 1.0 / 1.0 |
+| 平均延迟 | 5.62s | 6.11s（噪声内） |
+
+结论：这组题词面与指标名高度重合，hybrid 没有可测收益；要证明语义检索收益，需要 paraphrase/多跳题和人工 relevance 标注。
+
+## coverage 消融（负结果）
+
+覆盖表开/关在 9 题旧集上都是 9/9，差值 0。新流水线先并行取证，覆盖表只影响后续提示，不再决定渠道选择。**不要引用旧版“覆盖表提升工具准确率/降低调用”的数字。**
 
 ## 历史材料
 
@@ -97,7 +115,7 @@ python3 -m finlens dev ablate --out runs/ablation-refactor --repeat 1
 
 ## 边界
 
-- 9 题是回归集，不是开放域准确率。
+- 30 题是回归集，不是开放域准确率；样本仍小。
 - 联网质量、抓取失败、供应商差异需要单独 smoke；本地评测不覆盖。
 - 没有人工 passage relevance 标注，不报 Recall@k/nDCG。
 - 没有训练结果；SFT 数据管线与训练配置就绪，但未训练。

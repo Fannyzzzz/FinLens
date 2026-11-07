@@ -155,6 +155,12 @@ class FinLens:
         def remaining():
             return config.deadline_seconds - (time.perf_counter() - trace.started)
 
+        def canonical_company(value):
+            if not value:
+                return value
+            resolved = self.resolver.company(value)
+            return resolved.company if resolved.company and not resolved.clarify else value
+
         def gap_text(items):
             labels = []
             for item in items:
@@ -383,7 +389,7 @@ class FinLens:
             trace.add("Thought", step, summary=decision.thought, origin="model_public_summary")
 
             if decision.action and not gathered:
-                extracted = decision.arguments.get("company", "").strip()
+                extracted = canonical_company(decision.arguments.get("company", "").strip())
                 if extracted and extracted != company:
                     trace.add("EntityCorrection", step, previous=company, company=extracted)
                 if extracted:
@@ -397,7 +403,7 @@ class FinLens:
                     continue
 
             if decision.action:
-                extracted_company = decision.arguments.get("company", "").strip()
+                extracted_company = canonical_company(decision.arguments.get("company", "").strip())
                 if company and extracted_company != company and (store.facts or store.risks):
                     trace.add("ActionRejected", step, tool=decision.action,
                               arguments=decision.arguments, reason="entity_changed_within_turn")

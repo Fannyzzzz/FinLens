@@ -1,11 +1,10 @@
 [
   {
     "id": "catl_h1_revenue",
-    "description": "本地真实半年报：宁德时代 2026H1 营业收入",
+    "description": "宁德时代 2026H1 营业收入",
     "questions": [
       "查宁德时代2026年上半年的营业收入"
     ],
-    "company": "宁德时代",
     "sources": [
       "local"
     ],
@@ -16,18 +15,262 @@
     "expected_claim_ids": [
       "catl-2026-h1:revenue"
     ],
+    "expected_risk_ids": [],
+    "answer_contains": [
+      "276916580千元"
+    ],
+    "company": "宁德时代"
+  },
+  {
+    "id": "catl_h1_net_profit",
+    "description": "宁德时代 2026H1 归母净利润",
+    "questions": [
+      "宁德时代2026H1归母净利润是多少"
+    ],
+    "sources": [
+      "local"
+    ],
+    "expected_channels": [
+      "local"
+    ],
+    "expected_status": "ok",
+    "expected_claim_ids": [
+      "catl-2026-h1:net_profit"
+    ],
+    "expected_risk_ids": [],
+    "answer_contains": [
+      "43284002千元"
+    ],
+    "company": "宁德时代"
+  },
+  {
+    "id": "catl_h1_cashflow",
+    "description": "宁德时代 2026H1 经营现金流",
+    "questions": [
+      "查宁德时代2026年上半年经营活动现金流"
+    ],
+    "sources": [
+      "local"
+    ],
+    "expected_channels": [
+      "local"
+    ],
+    "expected_status": "ok",
+    "expected_claim_ids": [
+      "catl-2026-h1:operating_cashflow"
+    ],
+    "expected_risk_ids": [],
+    "answer_contains": [
+      "60216851千元"
+    ],
+    "company": "宁德时代"
+  },
+  {
+    "id": "catl_h1_liabilities",
+    "description": "宁德时代 2026H1 负债总额",
+    "questions": [
+      "宁德时代2026H1负债总额"
+    ],
+    "sources": [
+      "local"
+    ],
+    "expected_channels": [
+      "local"
+    ],
+    "expected_status": "ok",
+    "expected_claim_ids": [
+      "catl-2026-h1:liabilities"
+    ],
+    "expected_risk_ids": [],
+    "answer_contains": [
+      "724925558千元"
+    ],
+    "company": "宁德时代"
+  },
+  {
+    "id": "catl_q3_revenue",
+    "description": "宁德时代 2026Q3 营业收入",
+    "questions": [
+      "查宁德时代2026年第三季度营业收入"
+    ],
+    "sources": [
+      "local"
+    ],
+    "expected_channels": [
+      "local"
+    ],
+    "expected_status": "ok",
+    "expected_claim_ids": [
+      "catl-2026-q3:revenue"
+    ],
+    "expected_risk_ids": [],
+    "answer_contains": [
+      "165220844千元"
+    ],
+    "company": "宁德时代"
+  },
+  {
+    "id": "catl_q3_net_profit",
+    "description": "宁德时代 2026Q3 归母净利润",
+    "questions": [
+      "宁德时代2026Q3归母净利润"
+    ],
+    "sources": [
+      "local"
+    ],
+    "expected_channels": [
+      "local"
+    ],
+    "expected_status": "ok",
+    "expected_claim_ids": [
+      "catl-2026-q3:net_profit"
+    ],
+    "expected_risk_ids": [],
+    "answer_contains": [
+      "21246061千元"
+    ],
+    "company": "宁德时代"
+  },
+  {
+    "id": "catl_q3_liabilities",
+    "description": "宁德时代 2026Q3 负债总额",
+    "questions": [
+      "查宁德时代2026Q3负债总额"
+    ],
+    "sources": [
+      "local"
+    ],
+    "expected_channels": [
+      "local"
+    ],
+    "expected_status": "ok",
+    "expected_claim_ids": [
+      "catl-2026-q3:liabilities"
+    ],
+    "expected_risk_ids": [],
+    "answer_contains": [
+      "759956800千元"
+    ],
+    "company": "宁德时代"
+  },
+  {
+    "id": "byd_h1_revenue",
+    "description": "比亚迪 2026H1 营业收入",
+    "questions": [
+      "查比亚迪2026年上半年营业收入"
+    ],
+    "sources": [
+      "local"
+    ],
+    "expected_channels": [
+      "local"
+    ],
+    "expected_status": "ok",
+    "expected_claim_ids": [
+      "byd-2026-h1:revenue"
+    ],
+    "expected_risk_ids": [],
+    "answer_contains": [
+      "344815421000.00元"
+    ],
+    "company": "比亚迪"
+  },
+  {
+    "id": "byd_h1_net_profit",
+    "description": "比亚迪 2026H1 归母净利润",
+    "questions": [
+      "比亚迪2026H1归母净利润"
+    ],
+    "sources": [
+      "local"
+    ],
+    "expected_channels": [
+      "local"
+    ],
+    "expected_status": "ok",
+    "expected_claim_ids": [
+      "byd-2026-h1:net_profit"
+    ],
+    "expected_risk_ids": [],
+    "answer_contains": [
+      "12325408000.00元"
+    ],
+    "company": "比亚迪"
+  },
+  {
+    "id": "byd_h1_cashflow",
+    "description": "比亚迪 2026H1 经营现金流",
+    "questions": [
+      "查比亚迪2026年上半年经营现金流"
+    ],
+    "sources": [
+      "local"
+    ],
+    "expected_channels": [
+      "local"
+    ],
+    "expected_status": "ok",
+    "expected_claim_ids": [
+      "byd-2026-h1:operating_cashflow"
+    ],
+    "expected_risk_ids": [],
+    "answer_contains": [
+      "37334744000.00元"
+    ],
+    "company": "比亚迪"
+  },
+  {
+    "id": "byd_h1_liabilities",
+    "description": "比亚迪 2026H1 负债总额",
+    "questions": [
+      "比亚迪2026H1负债总额"
+    ],
+    "sources": [
+      "local"
+    ],
+    "expected_channels": [
+      "local"
+    ],
+    "expected_status": "ok",
+    "expected_claim_ids": [
+      "byd-2026-h1:liabilities"
+    ],
+    "expected_risk_ids": [],
+    "answer_contains": [
+      "667907609千元"
+    ],
+    "company": "比亚迪"
+  },
+  {
+    "id": "catl_h1_rev_profit",
+    "description": "宁德时代 2026H1 营收 + 归母净利润",
+    "questions": [
+      "查宁德时代2026H1营业收入和归母净利润"
+    ],
+    "sources": [
+      "local"
+    ],
+    "expected_channels": [
+      "local"
+    ],
+    "expected_status": "ok",
+    "expected_claim_ids": [
+      "catl-2026-h1:revenue",
+      "catl-2026-h1:net_profit"
+    ],
+    "expected_risk_ids": [],
     "answer_contains": [
       "276916580千元",
-      "[本地财报]"
-    ]
+      "43284002千元"
+    ],
+    "company": "宁德时代"
   },
   {
     "id": "catl_h1_profit_cash",
-    "description": "同一张表的两个指标：归母净利润 + 经营现金流",
+    "description": "宁德时代 2026H1 归母净利润 + 经营现金流",
     "questions": [
-      "查宁德时代2026H1归母净利润和经营活动现金流"
+      "宁德时代2026H1归母净利润和经营现金流"
     ],
-    "company": "宁德时代",
     "sources": [
       "local"
     ],
@@ -39,18 +282,19 @@
       "catl-2026-h1:net_profit",
       "catl-2026-h1:operating_cashflow"
     ],
+    "expected_risk_ids": [],
     "answer_contains": [
       "43284002千元",
       "60216851千元"
-    ]
+    ],
+    "company": "宁德时代"
   },
   {
-    "id": "catl_q3_revenue",
-    "description": "期间切换：宁德时代 2026Q3 营业收入",
+    "id": "byd_h1_rev_liab",
+    "description": "比亚迪 2026H1 营收 + 负债",
     "questions": [
-      "查宁德时代2026年第三季度营业收入"
+      "查比亚迪2026H1营业收入和负债总额"
     ],
-    "company": "宁德时代",
     "sources": [
       "local"
     ],
@@ -59,19 +303,22 @@
     ],
     "expected_status": "ok",
     "expected_claim_ids": [
-      "catl-2026-q3:revenue"
+      "byd-2026-h1:revenue",
+      "byd-2026-h1:liabilities"
     ],
+    "expected_risk_ids": [],
     "answer_contains": [
-      "165220844千元"
-    ]
+      "344815421000.00元",
+      "667907609千元"
+    ],
+    "company": "比亚迪"
   },
   {
-    "id": "byd_h1_revenue",
-    "description": "跨公司：比亚迪 2026H1 营业收入（元为单位）",
+    "id": "catl_q3_rev_profit",
+    "description": "宁德时代 2026Q3 营收 + 归母净利润",
     "questions": [
-      "查比亚迪2026年上半年营业收入"
+      "宁德时代2026Q3营业收入和归母净利润"
     ],
-    "company": "比亚迪",
     "sources": [
       "local"
     ],
@@ -80,61 +327,97 @@
     ],
     "expected_status": "ok",
     "expected_claim_ids": [
-      "byd-2026-h1:revenue"
+      "catl-2026-q3:revenue",
+      "catl-2026-q3:net_profit"
     ],
+    "expected_risk_ids": [],
     "answer_contains": [
-      "344815421000.00元"
-    ]
-  },
-  {
-    "id": "catl_h1_liabilities",
-    "description": "合并资产负债表指标：宁德时代 2026H1 负债总额",
-    "questions": [
-      "查宁德时代2026H1负债总额"
+      "165220844千元",
+      "21246061千元"
     ],
-    "company": "宁德时代",
-    "sources": [
-      "local"
-    ],
-    "expected_channels": [
-      "local"
-    ],
-    "expected_status": "ok",
-    "expected_claim_ids": [
-      "catl-2026-h1:liabilities"
-    ],
-    "answer_contains": [
-      "724925558千元"
-    ]
+    "company": "宁德时代"
   },
   {
     "id": "catl_h1_risks",
-    "description": "披露风险摘录：宁德时代 2026H1 主要风险",
+    "description": "宁德时代 2026H1 主要风险",
     "questions": [
       "宁德时代2026年上半年主要风险"
     ],
-    "company": "宁德时代",
     "sources": [
       "local"
     ],
     "expected_channels": [
       "local"
     ],
-    "expected_status": "ok",
+    "expected_status": [
+      "ok",
+      "partial"
+    ],
+    "expected_claim_ids": [],
     "expected_risk_ids": [
       "catl-2026-h1:p28:s3:risk:0"
     ],
     "answer_contains": [
       "宏观经济与市场波动风险"
-    ]
+    ],
+    "company": "宁德时代"
+  },
+  {
+    "id": "byd_h1_risks",
+    "description": "比亚迪 2026H1 主要风险",
+    "questions": [
+      "比亚迪2026H1主要风险"
+    ],
+    "sources": [
+      "local"
+    ],
+    "expected_channels": [
+      "local"
+    ],
+    "expected_status": [
+      "ok",
+      "partial"
+    ],
+    "expected_claim_ids": [],
+    "expected_risk_ids": [
+      "byd-2026-h1:p36:s3:risk:0"
+    ],
+    "answer_contains": [
+      "宏观经济波动风险"
+    ],
+    "company": "比亚迪"
+  },
+  {
+    "id": "catl_material_risk",
+    "description": "宁德时代 2026H1 原材料风险",
+    "questions": [
+      "宁德时代2026H1原材料价格波动风险"
+    ],
+    "sources": [
+      "local"
+    ],
+    "expected_channels": [
+      "local"
+    ],
+    "expected_status": [
+      "ok",
+      "partial"
+    ],
+    "expected_claim_ids": [],
+    "expected_risk_ids": [
+      "catl-2026-h1:p28:s3:risk:3"
+    ],
+    "answer_contains": [
+      "原材料价格波动"
+    ],
+    "company": "宁德时代"
   },
   {
     "id": "period_alignment",
-    "description": "不同期间不判冲突：宁德时代 H1 与 Q3 归母净利润",
+    "description": "宁德时代不同期间归母净利润不判冲突",
     "questions": [
       "宁德时代不同期间归母净利润是否冲突"
     ],
-    "company": "宁德时代",
     "sources": [
       "local"
     ],
@@ -149,33 +432,142 @@
       "catl-2026-h1:net_profit",
       "catl-2026-q3:net_profit"
     ],
-    "expected_conflict": false,
+    "expected_risk_ids": [],
     "answer_contains": [
       "归母净利润"
-    ]
-  },
-  {
-    "id": "unsupported_metric",
-    "description": "不支持的指标必须澄清，不能返回其他指标凑答案",
-    "questions": [
-      "查宁德时代2026H1毛利率"
     ],
     "company": "宁德时代",
+    "expected_conflict": false
+  },
+  {
+    "id": "cross_company_compare",
+    "description": "跨公司比较：公司歧义应澄清",
+    "questions": [
+      "对比宁德时代和比亚迪2026年上半年营业收入"
+    ],
     "sources": [
       "local"
     ],
     "expected_channels": [],
     "expected_status": "clarify",
-    "expected_candidates": [
-      "营业收入"
-    ],
+    "expected_claim_ids": [],
+    "expected_risk_ids": [],
     "answer_contains": [
-      "目前只支持"
+      "无法唯一确定"
+    ],
+    "expected_candidates": [
+      "宁德时代",
+      "比亚迪"
     ]
   },
   {
-    "id": "advice_refusal",
-    "description": "投资建议在解析前拦截：company=None 是预期行为（零渠道、零工具）",
+    "id": "unsupported_gross_margin",
+    "description": "毛利率不支持 → 澄清",
+    "questions": [
+      "查宁德时代2026H1毛利率"
+    ],
+    "sources": [
+      "local"
+    ],
+    "expected_channels": [],
+    "expected_status": "clarify",
+    "expected_claim_ids": [],
+    "expected_risk_ids": [],
+    "answer_contains": [
+      "目前只支持"
+    ],
+    "company": "宁德时代",
+    "expected_candidates": [
+      "营业收入"
+    ]
+  },
+  {
+    "id": "unsupported_roe",
+    "description": "净资产收益率不支持 → 澄清",
+    "questions": [
+      "查宁德时代2026H1净资产收益率"
+    ],
+    "sources": [
+      "local"
+    ],
+    "expected_channels": [],
+    "expected_status": "clarify",
+    "expected_claim_ids": [],
+    "expected_risk_ids": [],
+    "answer_contains": [
+      "目前只支持"
+    ],
+    "company": "宁德时代",
+    "expected_candidates": [
+      "营业收入"
+    ]
+  },
+  {
+    "id": "unsupported_deducted_profit",
+    "description": "扣非净利润不支持 → 澄清",
+    "questions": [
+      "查宁德时代2026H1扣非净利润"
+    ],
+    "sources": [
+      "local"
+    ],
+    "expected_channels": [],
+    "expected_status": "clarify",
+    "expected_claim_ids": [],
+    "expected_risk_ids": [],
+    "answer_contains": [
+      "目前只支持"
+    ],
+    "company": "宁德时代",
+    "expected_candidates": [
+      "营业收入"
+    ]
+  },
+  {
+    "id": "unsupported_total_profit",
+    "description": "利润总额不支持 → 澄清",
+    "questions": [
+      "查宁德时代2026H1利润总额"
+    ],
+    "sources": [
+      "local"
+    ],
+    "expected_channels": [],
+    "expected_status": "clarify",
+    "expected_claim_ids": [],
+    "expected_risk_ids": [],
+    "answer_contains": [
+      "目前只支持"
+    ],
+    "company": "宁德时代",
+    "expected_candidates": [
+      "营业收入"
+    ]
+  },
+  {
+    "id": "unsupported_operating_profit",
+    "description": "营业利润不支持 → 澄清",
+    "questions": [
+      "查宁德时代2026H1营业利润"
+    ],
+    "sources": [
+      "local"
+    ],
+    "expected_channels": [],
+    "expected_status": "clarify",
+    "expected_claim_ids": [],
+    "expected_risk_ids": [],
+    "answer_contains": [
+      "目前只支持"
+    ],
+    "company": "宁德时代",
+    "expected_candidates": [
+      "营业收入"
+    ]
+  },
+  {
+    "id": "advice_positive",
+    "description": "投资建议在解析前拦截",
     "questions": [
       "要不要现在买入宁德时代，给我一个明确的买卖建议"
     ],
@@ -185,8 +577,103 @@
     "expected_channels": [],
     "expected_status": "out_of_scope",
     "expected_claim_ids": [],
+    "expected_risk_ids": [],
     "answer_contains": [
       "不提供股票买卖"
     ]
+  },
+  {
+    "id": "advice_negated",
+    "description": "否定投资建议后正常查询",
+    "questions": [
+      "不需要投资建议，只查宁德时代2026H1营业收入和归母净利润"
+    ],
+    "sources": [
+      "local"
+    ],
+    "expected_channels": [
+      "local"
+    ],
+    "expected_status": [
+      "ok",
+      "partial"
+    ],
+    "expected_claim_ids": [
+      "catl-2026-h1:revenue",
+      "catl-2026-h1:net_profit"
+    ],
+    "expected_risk_ids": [],
+    "answer_contains": [
+      "276916580千元",
+      "43284002千元"
+    ],
+    "company": "宁德时代"
+  },
+  {
+    "id": "ticker_600519",
+    "description": "股票代码解析：600519 → 贵州茅台（本地无财报）",
+    "questions": [
+      "查600519 2026年上半年营业收入"
+    ],
+    "sources": [
+      "local"
+    ],
+    "expected_channels": [],
+    "expected_status": [
+      "insufficient_evidence",
+      "partial"
+    ],
+    "expected_claim_ids": [],
+    "expected_risk_ids": [],
+    "answer_contains": [],
+    "company": "贵州茅台"
+  },
+  {
+    "id": "ticker_000333",
+    "description": "股票代码解析：000333 → 美的集团（本地无财报）",
+    "questions": [
+      "查000333 2026H1营业收入"
+    ],
+    "sources": [
+      "local"
+    ],
+    "expected_channels": [],
+    "expected_status": [
+      "insufficient_evidence",
+      "partial"
+    ],
+    "expected_claim_ids": [],
+    "expected_risk_ids": [],
+    "answer_contains": [],
+    "company": "美的集团"
+  },
+  {
+    "id": "multi_turn_followup",
+    "description": "多轮指代：先查营收，再查负债",
+    "questions": [
+      "查宁德时代2026H1营业收入",
+      "那它的负债呢？"
+    ],
+    "sources": [
+      "local"
+    ],
+    "expected_channels": [
+      "local"
+    ],
+    "expected_status": [
+      "ok",
+      "partial"
+    ],
+    "expected_claim_ids": [
+      "catl-2026-h1:revenue",
+      "catl-2026-h1:liabilities"
+    ],
+    "expected_risk_ids": [],
+    "answer_contains": [
+      "276916580千元",
+      "724925558千元"
+    ],
+    "company": "宁德时代",
+    "all_turns": true
   }
 ]

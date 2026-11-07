@@ -171,8 +171,12 @@ def _dev_parser():
         command.add_argument("--append-v1", dest="append_v1", action="store_true")
         command.add_argument("--data", type=Path, default=Config.data_path)
         command.add_argument("--local-only", action="store_true")
+        command.add_argument("--limit", type=int, help="只跑前 N 道题（调试/联网消融用）")
         if name == "eval":
             command.add_argument("--no-coverage", action="store_true")
+        else:
+            command.add_argument("--variant", choices=("coverage", "sources", "retrieval"),
+                                 default="coverage")
     command = sub.add_parser("ingest")
     command.add_argument("--manifest", type=Path,
                          default=Path(__file__).parent / "data" / "real_sources.json")
@@ -266,11 +270,13 @@ def _dev(argv):
         config = Config(data_path=args.data, sources=sources)
         if args.command == "eval":
             report = evaluate(args.out, CompatibleChatModel, args.repeat,
-                              coverage_enabled=not args.no_coverage, config=config)
+                              coverage_enabled=not args.no_coverage, config=config,
+                              limit=args.limit)
             print(json.dumps(report["summary"], ensure_ascii=False, indent=2))
             print("Report: " + str((args.out / "report.json").resolve()))
             return 0 if report["summary"]["passed"] == report["summary"]["cases"] else 1
-        comparison = ablate(args.out, CompatibleChatModel, args.repeat, config=config)
+        comparison = ablate(args.out, CompatibleChatModel, args.repeat, config=config,
+                            variant=args.variant, limit=args.limit)
         print(json.dumps(comparison["delta"], ensure_ascii=False, indent=2))
         print("Comparison: " + str((args.out / "comparison.json").resolve()))
         return 0

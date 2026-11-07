@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Destructive operation guard",
+    "description": "Asks for your approval before destructive shell commands such as rm -rf, git push --force, or git reset --hard."
+  }
+}

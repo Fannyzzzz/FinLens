@@ -1,0 +1,23 @@
+{
+  "name": "@local/destructive-op-guard",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Asks for your approval before destructive shell commands such as rm -rf, git push --force, or git reset --hard.",
+  "exports": {
+    ".": "./index.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

@@ -129,7 +129,14 @@ python3 -m finlens dev ablate --out runs/ablation
 
 报告字段：`channel_coverage`、`fact_coverage`、`case_pass_rate`、`p50/p95` 延迟、模型/工具调用、provider token。
 
-当前一轮：9/9 通过，`channel_coverage=1.0`、`fact_coverage=1.0`，平均 5.44s / p95 8.18s，16 次模型调用，15,690 / 2,963 token（`runs/eval-refactor/report.json`）。覆盖策略开/关在新流水线上差值为 0，属于负结果，不建议当简历亮点。旧版 `tool_accuracy` 与旧数字（81.48%→95.45%）**不再适用**。
+当前一轮：**30/30 通过**，`channel_coverage=1.0`、`fact_coverage=1.0`，平均 5.94s / p95 13.24s，57 次模型调用，55,031 / 11,104 token（`runs/eval-30/report.json`）。
+
+两个有实际变量的消融：
+
+- **sources**（`local` vs `local+web`，6 题子集）：质量同为 6/6；web 覆盖率 0→1，但平均延迟 +50.4s、搜索调用 +18。
+- **retrieval**（`bm25` vs `hybrid`，30 题）：质量同为 30/30，延迟差在噪声内；在这组简单题上 hybrid 没有可测收益。
+
+覆盖策略开/关在新流水线上差值为 0，属于负结果，不建议当简历亮点。旧版 `tool_accuracy` 与旧数字（81.48%→95.45%）**不再适用**。
 
 ---
 

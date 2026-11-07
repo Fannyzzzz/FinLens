@@ -1,0 +1,6 @@
+- insert:
+    - id: destructive-op-guard
+      name: '@local/destructive-op-guard'
+      config:
+        mode: ask
+        askPlainDelete: true

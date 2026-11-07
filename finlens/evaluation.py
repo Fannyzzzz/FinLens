@@ -52,29 +52,31 @@ def reflection_changed(events, failed_tool):
 
 
 def _observed_channels(events):
-    sources = []
+    channels = set()
     for event in events:
         if event["kind"] == "Verification":
-            sources = event.get("sources", [])
-    return {row.get("origin", "local") for row in sources}
+            channels.update(row.get("origin", "local") for row in event.get("sources", []))
+    return channels
 
 
 def _accepted(events, key):
-    accepted = []
+    accepted = set()
     for event in events:
         if event["kind"] == "Verification":
-            accepted = event.get(key, [])
-    return set(accepted)
+            accepted.update(event.get(key, []))
+    return accepted
 
 
 def evaluate(output, model_factory=CompatibleChatModel, repeat=1, progress=None,
-             coverage_enabled=True, config=None):
+             coverage_enabled=True, config=None, sources=None, retrieval=None, limit=None):
     if repeat < 1:
         raise ValueError("repeat must be positive")
     output = Path(output)
     output.mkdir(parents=True, exist_ok=True)
     (output / "cases.jsonl").write_text("", encoding="utf-8")
     cases = json.loads((Path(__file__).parent / "data" / "eval_cases.json").read_text(encoding="utf-8"))
+    if limit:
+        cases = cases[:limit]
     base_config = config or Config()
     results = []
     channel_matched, channel_total, fact_matched, fact_total = 0, 0, 0, 0
@@ -86,10 +88,12 @@ def evaluate(output, model_factory=CompatibleChatModel, repeat=1, progress=None,
         for case in cases:
             with tempfile.TemporaryDirectory(prefix="finlens-eval-") as temporary:
                 root = Path(temporary)
+                case_sources = tuple(sources) if sources else tuple(case.get("sources", ("local",)))
                 case_config = replace(base_config,
                                       state_dir=root / "state", trace_dir=output / "traces",
                                       timeout_seconds=60, deadline_seconds=240,
-                                      sources=tuple(case.get("sources", ("local",))),
+                                      sources=case_sources,
+                                      retrieval_mode=retrieval or base_config.retrieval_mode,
                                       coverage_enabled=coverage_enabled)
                 model = model_factory()
                 backend = model.name
@@ -127,11 +131,14 @@ def evaluate(output, model_factory=CompatibleChatModel, repeat=1, progress=None,
 
                 expected_status = case.get("expected_status", "ok")
                 statuses = expected_status if isinstance(expected_status, list) else [expected_status]
+                text_hits = [any(text in a.text for a in answers)
+                             for text in case.get("answer_contains", [])]
                 checks = {
                     "channels": expected_channels <= observed,
                     "facts": expected_facts <= (accepted_claims | accepted_risks),
-                    "answer": all(text in answers[-1].text for text in case.get("answer_contains", [])),
-                    "status": any(a.status in statuses for a in answers),
+                    "answer": all(text_hits),
+                    "status": (all(a.status in statuses for a in answers)
+                               if case.get("all_turns") else any(a.status in statuses for a in answers)),
                     "company": (not case.get("company")) or any(a.company == case["company"] for a in answers),
                     "context_budget": all(a.metrics["max_input_token_estimate"] <= a.metrics["input_budget"]
                                           for a in answers),
@@ -140,8 +147,9 @@ def evaluate(output, model_factory=CompatibleChatModel, repeat=1, progress=None,
                     checks["conflict"] = any(bool(a.conflicts) == case["expected_conflict"] for a in answers)
                 if case.get("expected_candidates"):
                     candidates = [row.get("name", "") for a in answers for row in a.candidates]
-                    checks["clarify"] = bool(candidates) and any(
-                        expected in name for expected in case["expected_candidates"] for name in candidates)
+                    checks["clarify"] = bool(candidates) and all(
+                        any(expected in name for name in candidates)
+                        for expected in case["expected_candidates"])
                 if case.get("fault") == "malformed":
                     checks["parse_recovery"] = answers[-1].metrics["parse_recoveries"] > 0
                 if case.get("reflection_tool"):
@@ -166,6 +174,9 @@ def evaluate(output, model_factory=CompatibleChatModel, repeat=1, progress=None,
     summary = {
         "backend": backend,
         "data_mode": "real_corpus",
+        "case_ids": [case["id"] for case in cases],
+        "sources": list(sources) if sources else "per-case",
+        "retrieval": retrieval or base_config.retrieval_mode,
         "interpretation": "结果指标检查渠道/事实/冲突/澄清，不检查模型走了哪条工具路径；9 题量级仍是回归集，不代表开放域准确率。",
         "cases": len(results),
         "passed": sum(r["passed"] for r in results),
@@ -174,12 +185,14 @@ def evaluate(output, model_factory=CompatibleChatModel, repeat=1, progress=None,
         "fact_coverage": fact_matched / fact_total if fact_total else 1.0,
         "case_pass_rate": sum(r["passed"] for r in results) / len(results),
         "outcome_checks_pass_rate": sum(r["outcome_checks_passed"] for r in results) / len(results),
+        "web_coverage": sum("web" in r["observed_channels"] for r in results) / len(results),
         "latency_ms": {"mean": round(statistics.mean(latencies), 3),
                        "p50": round(percentile(latencies, .5), 3),
                        "p95": round(percentile(latencies, .95), 3),
                        "max": round(max(latencies), 3)},
         "tool_calls": {"total": sum(tool_counts),
                        "mean": round(statistics.mean(tool_counts), 3)},
+        "search_provider_calls": {"total": sum(r["metrics"].get("search_provider_calls", 0) for r in results)},
         "model_calls": {"total": sum(model_counts),
                         "mean": round(statistics.mean(model_counts), 3)},
         "provider_usage": {"prompt_tokens": prompt_tokens if usage_calls else None,
@@ -192,22 +205,50 @@ def evaluate(output, model_factory=CompatibleChatModel, repeat=1, progress=None,
     return report
 
 
-def ablate(output, model_factory=CompatibleChatModel, repeat=1, progress=None, config=None):
+def ablate(output, model_factory=CompatibleChatModel, repeat=1, progress=None,
+           config=None, variant="coverage", limit=None):
+    """Paired same-case ablation.
+
+    variant=coverage: coverage_enabled off vs on (historical experiment; may be 0).
+    variant=sources: local-only vs local+web (web coverage / latency / cost).
+    variant=retrieval: bm25 vs hybrid (latency / evidence coverage).
+    """
     output = Path(output)
-    baseline = evaluate(output / "baseline", model_factory, repeat, progress,
-                        coverage_enabled=False, config=config)
-    coverage = evaluate(output / "coverage", model_factory, repeat, progress,
-                        coverage_enabled=True, config=config)
-    old, new = baseline["summary"], coverage["summary"]
+    if variant == "coverage":
+        baseline = evaluate(output / "baseline", model_factory, repeat, progress,
+                            coverage_enabled=False, config=config, limit=limit)
+        treatment = evaluate(output / "treatment", model_factory, repeat, progress,
+                             coverage_enabled=True, config=config, limit=limit)
+        label = "coverage_on"
+    elif variant == "sources":
+        baseline = evaluate(output / "baseline", model_factory, repeat, progress,
+                            sources=("local",), config=config, limit=limit)
+        treatment = evaluate(output / "treatment", model_factory, repeat, progress,
+                             sources=("local", "web"), config=config, limit=limit)
+        label = "local_plus_web"
+    elif variant == "retrieval":
+        baseline = evaluate(output / "baseline", model_factory, repeat, progress,
+                            retrieval="bm25", config=config, limit=limit)
+        treatment = evaluate(output / "treatment", model_factory, repeat, progress,
+                             retrieval="hybrid", config=config, limit=limit)
+        label = "hybrid"
+    else:
+        raise ValueError("variant must be coverage, sources, or retrieval")
+
+    old, new = baseline["summary"], treatment["summary"]
     comparison = {
-        "baseline": old, "coverage": new,
+        "variant": variant,
+        "baseline": old, label: new,
         "delta": {
             "case_pass_rate": round(new["case_pass_rate"] - old["case_pass_rate"], 4),
             "channel_coverage": round(new["channel_coverage"] - old["channel_coverage"], 4),
             "fact_coverage": round(new["fact_coverage"] - old["fact_coverage"], 4),
+            "web_coverage": round(new["web_coverage"] - old["web_coverage"], 4),
             "tool_calls_mean": round(new["tool_calls"]["mean"] - old["tool_calls"]["mean"], 3),
             "model_calls_mean": round(new["model_calls"]["mean"] - old["model_calls"]["mean"], 3),
             "latency_mean_ms": round(new["latency_ms"]["mean"] - old["latency_ms"]["mean"], 3),
+            "search_provider_calls": (new["search_provider_calls"]["total"] -
+                                      old["search_provider_calls"]["total"]),
         },
         "note": "配对样例与模型设置相同；真实模型仍有服务端波动，延迟只作观察，不是显著性证明。",
     }

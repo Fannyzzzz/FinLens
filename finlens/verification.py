@@ -3,7 +3,7 @@
 This verifies internal consistency and provenance, not real-world truth. Facts in
 the corpus must be curated against originals; raw web snippets remain leads.
 """
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from decimal import Decimal
 from itertools import combinations
 
@@ -41,19 +41,45 @@ def period_order(period):
     return int(period[:4]), ending_month, {"FY": 3, "H1": 2, "H2": 2}.get(suffix, 1)
 
 
+def _origin_priority(doc):
+    return {"local": 0, "official": 0, "report": 1, "news": 2}.get(evidence_channel(doc), 3)
+
+
+def _close_value(a, b):
+    scale = max(abs(a), abs(b), Decimal(1))
+    return abs(a - b) / scale <= Decimal("0.005")
+
+
 class EvidenceStore:
     def __init__(self):
         self.documents = {}
         self.facts = {}
         self.risks = {}
+        self._canonical = []
+
+    @property
+    def canonical_ids(self):
+        return {row["fact_id"] for row in self._canonical}
 
     def add(self, documents):
+        docs = []
         for doc in documents:
-            if doc.id in self.documents:
+            if doc.id in self.documents or any(row.id == doc.id for row in docs):
                 continue
+            docs.append(doc)
+        for doc in docs:
             self.documents[doc.id] = doc
             for fact in doc.facts:
                 self.facts[fact.id] = (doc, fact)
+                key = fact.key(doc.company)
+                match = next((row for row in self._canonical
+                              if row["key"] == key and _close_value(row["normalized"], fact.normalized)), None)
+                if match is None:
+                    self._canonical.append({"key": key, "normalized": fact.normalized,
+                                            "priority": _origin_priority(doc),
+                                            "fact_id": fact.id})
+                elif _origin_priority(doc) < match["priority"]:
+                    match.update({"priority": _origin_priority(doc), "fact_id": fact.id})
             for index, risk in enumerate(doc.risks):
                 self.risks[doc.id + ":risk:" + str(index)] = (doc, risk)
 
@@ -68,7 +94,8 @@ class EvidenceStore:
                 "published_at": None if doc.source_kind in ("search_lead", "official_filing_retrieved") else doc.published_at,
                 "retrieved_at": doc.published_at if doc.source_kind in ("search_lead", "official_filing_retrieved") else None,
                 "facts": [asdict(f) for f in doc.facts
-                          if (not metrics or f.metric in metrics) and (not period or f.period == period)],
+                          if f.id in self.canonical_ids
+                          and (not metrics or f.metric in metrics) and (not period or f.period == period)],
                 "risks": [{"id": doc.id + ":risk:" + str(i), "quote": r} for i, r in enumerate(doc.risks)],
                 "pending": doc.pending[:5],
                 "unverified_web_lead": doc.source == "news" and not doc.facts and not doc.risks,
@@ -123,7 +150,7 @@ class EvidenceStore:
         return groups
 
     def validate_ids(self, claim_ids, risk_ids, visible=None):
-        allowed_facts = set(self.facts)
+        allowed_facts = set(self.facts) & self.canonical_ids
         allowed_risks = set(self.risks)
         if visible is not None:
             allowed_facts &= {f["id"] for d in visible for f in d["facts"]}
@@ -134,7 +161,8 @@ class EvidenceStore:
     def deterministic_selection(self, question, simple=False):
         metrics, period = requested_metrics(question), requested_period(question)
         pairs = [(d, f) for d, f in self.facts.values()
-                 if (not metrics or f.metric in metrics) and (not period or f.period == period)]
+                 if f.id in self.canonical_ids
+                 and (not metrics or f.metric in metrics) and (not period or f.period == period)]
         if simple and not period and pairs:
             latest = max((f.period for _, f in pairs), key=period_order)
             pairs = [(d, f) for d, f in pairs if f.period == latest]

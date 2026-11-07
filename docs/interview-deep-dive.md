@@ -37,7 +37,7 @@
 1. **动机**：金融问答最怕“看起来有引用，其实数字是编的”。所以我把问题拆成两半——模型负责调度，代码负责事实。
 2. **架构**：意图守卫 → 解析器（歧义则 clarify）→ 本地+联网并行 Gather → ReAct 缺口补查（ModelInput/Decision/Action/Observation/Coverage）→ 证据库 → 校验器渲染 → JSON trace。
 3. **证据**：模型只能提交 `claim_ids/risk_ids`；验证器按六元组对齐、单位归一、0.5% 容差判冲突；冲突时保留双方原值，不替来源裁决。
-4. **实验与边界**：9 题真实语料回归 + 覆盖策略配对消融；我不会说这是金融准确率，真实 PDF 也只验证过有限中文文本版式。
+4. **实验与边界**：30 题真实语料回归 + sources/retrieval 消融；我不会说这是金融准确率，真实 PDF 也只验证过有限中文文本版式。
 
 ### 1.5 简历关键词排序（如果要过 ATS）
 
@@ -1125,7 +1125,7 @@ checks = {
 - `case_pass_rate`：整题断言全过
 - 延迟 mean/p50/p95/max、工具/模型调用、provider token
 
-**九道题**（真实语料）：CATL H1 营收、CATL H1 利润+现金流、CATL Q3 营收、BYD H1 营收、CATL H1 负债、CATL H1 风险、H1/Q3 不同期间、毛利率澄清、投资建议拦截。金标准在 [eval_cases.json](../finlens/data/eval_cases.json)。
+**三十道题**（真实语料）：11 单指标、4 多指标、3 风险、2 期间/跨公司、5 不支持指标、2 意图守卫、2 股票代码/无本地财报、1 多轮。金标准在 [eval_cases.json](../finlens/data/eval_cases.json)。
 
 **消融**：
 
@@ -1395,7 +1395,7 @@ A：代码不按“可信度”自动裁决。渲染时优先展示本地/官方
 
 ### 评测类
 
-**Q15：9 道题能说明什么？**
+**Q15：30 道题能说明什么？**
 A：只能说明渠道覆盖、事实命中、澄清和状态在这组真实语料场景下有效；是回归集，不是开放域准确率。
 
 **Q16：消融控制了哪些变量？**
@@ -1437,10 +1437,12 @@ A：不是 ReAct，是**在模型不可靠的前提下让输出可审计**——
 | 指标 | 数值 | 出处 |
 |---|---|---|
 | 测试 | 67 项；离线 3 项真实模型用例跳过 | `FINLENS_SKIP_REAL_TESTS=1 python3 -m unittest discover -s tests` |
-| 评测题数 | 9 道真实语料金标准 | [eval_cases.json](../finlens/data/eval_cases.json) |
+| 评测题数 | 30 道真实语料金标准 | [eval_cases.json](../finlens/data/eval_cases.json) |
 | 评测指标 | `channel_coverage` / `fact_coverage` / `case_pass_rate` / p50·p95 / token | [evaluation.py](../finlens/evaluation.py) |
-| 重构后 eval | 9/9；channel 1.0 / fact 1.0；mean 5.44s / p95 8.18s；16 次调用；15,690 / 2,963 token | `runs/eval-refactor/report.json` |
-| 覆盖消融 | 9/9 vs 9/9，差值 0（负结果） | `runs/ablation-refactor/comparison.json` |
+| 重构后 eval | 30/30；channel 1.0 / fact 1.0；mean 5.94s / p95 13.24s；57 次调用；55,031 / 11,104 token | `runs/eval-30/report.json` |
+| sources 消融 | local vs local+web：6/6 vs 6/6；web 覆盖 0→1；延迟 +50.4s；搜索 +18 | `runs/ablation-sources-6/comparison.json` |
+| retrieval 消融 | BM25 vs hybrid：30/30 vs 30/30；质量无差；延迟在噪声内 | `runs/ablation-retrieval-30/comparison.json` |
+| coverage 消融 | 9/9 vs 9/9，差值 0（负结果，不建议引用） | `runs/ablation-refactor/comparison.json` |
 | 真实语料 | 5 家公司、762 个切片、11 条事实、9 条风险 | [examples/real-ingest-summary.json](../examples/real-ingest-summary.json) |
 | 本地 smoke | 2 次模型调用，2,248 / 302 token，5.5s，status=ok | `runs/traces/`（2026-11-07） |
 | 联网 smoke | 3 次模型调用，3,369 / 1,399 token，65.9s，local 0 / web 6 | 同上 |
@@ -1452,7 +1454,7 @@ A：不是 ReAct，是**在模型不可靠的前提下让输出可审计**——
 
 **已废弃、不要再引用的旧数字**：离线 10/10、Tool Accuracy 81.48%→95.45%、模型调用 3.3→2.1、prompt 36,326→21,618、延迟 22.85s→11.13s。它们属于重构前“工具序列”口径；新版本要用 `finlens dev eval/ablate` 重跑。
 
-**口径提醒**：9 题是回归集，不是开放域准确率；延迟是单机单次运行，没有置信区间。
+**口径提醒**：30 题是回归集，不是开放域准确率；延迟是单机单次运行，没有置信区间。
 
 ---
 
