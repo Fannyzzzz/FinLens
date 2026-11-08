@@ -68,7 +68,7 @@ class OracleModel:
         tools = [tool["name"] for tool in packet.get("tools", [])]
         model_attempts = [row for row in packet.get("attempts", []) if row.get("arguments")]
         if company and not model_attempts:
-            tool = ("local_financials" if "local_financials" in tools else
+            tool = ("local_search" if "local_search" in tools else
                     "web_search" if "web_search" in tools else (tools[0] if tools else ""))
             if tool:
                 labels = " ".join(METRICS[metric] for metric in metrics)
@@ -148,6 +148,14 @@ def build_questions(corpus):
                      "group": ("action", company, "2026H1", "revenue")})
         rows.append({"question": "查{company}2026H1营业收入和归母净利润".format(company=company),
                      "group": ("action", company, "2026H1", "revenue+net_profit")})
+    # tier-3 open metrics: labels outside the registry, extracted from statement rows
+    for company in ("宁德时代", "比亚迪"):
+        for label in ("研发费用", "存货", "在建工程"):
+            rows.append({
+                "question": "查{company}2026H1的{label}".format(company=company, label=label),
+                "group": ("open", company, "2026H1", label),
+                "open_label": label,
+            })
     return rows
 
 
@@ -188,10 +196,28 @@ def build_dataset(corpus_path, out_dir, top_k_values=(3, 5, 8)):
                                 trace_dir=root / ("traces-%d-%d" % (index, top_k)),
                                 max_steps=3, top_k=top_k)
                 model = OracleModel()
-                faults = ({"local_financials": ["empty"], "news_search": ["empty"]}
+                faults = ({"local_search": ["empty"]}
                           if item.get("fault") else None)
                 registry = ToolRegistry(corpus, sources=("local",), faults=faults)
-                agent = FinLens(config, model, registry)
+
+                class RuleSpecParser:
+                    def __init__(self, label):
+                        self.label = label
+                    def parse(self, question, anchor_year, known_periods,
+                              supported_companies, timeout=None):
+                        from finlens.queryspec import SpecResult, build_required_from_spec
+                        spec = build_required_from_spec(
+                            {"metrics": [self.label],
+                             "periods": [{"kind": "explicit", "value": requested_period(question) or "2026H1"}],
+                             "risk": "风险" in question, "crosscheck": False, "ambiguous": []},
+                            anchor_year, known_periods)
+                        return SpecResult(spec=spec,
+                                          entity_raw="",
+                                          used_model=True)
+
+                parser = (RuleSpecParser(item["open_label"])
+                          if item.get("open_label") else None)
+                agent = FinLens(config, model, registry, queryspec_parser=parser)
                 answer = agent.ask(item["question"], session="sft")
                 for call in model.calls:
                     try:
@@ -209,7 +235,7 @@ def build_dataset(corpus_path, out_dir, top_k_values=(3, 5, 8)):
                         continue
                     seen.add(fingerprint)
                     rows.append({
-                        "schema_version": "finlens-sft-v1",
+                        "schema_version": "finlens-sft-v2",
                         "group": list(item["group"]),
                         "fault_scenario": bool(item.get("fault")),
                         "split": overrides.get(item["group"], _split_for(item["group"])),
