@@ -203,6 +203,64 @@ class PipelineTests(unittest.TestCase):
         self.assertNotEqual(action_event["arguments"]["query"], error["arguments"]["query"])
 
 
+class AnyInputExitTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        root = Path(self.temp.name)
+        self.config = Config(data_path=fixture_corpus(),
+                             state_dir=root / "state", trace_dir=root / "traces",
+                             sources=("local",))
+
+    def events(self, answer):
+        return json.loads(Path(answer.trace_path).read_text(encoding="utf-8"))["events"]
+    """任何输入必得三出口之一：回答 / 澄清 / 拒答——绝不静默错。"""
+
+    INPUTS = [
+        "查宁德时代2026H1营业收入",                       # 标准输入
+        "宁得时代2026上半年赚了多少钱",                    # 错别字+口语化指标
+        "600519 2026H1营收",                              # 股票代码
+        "茅台去年上半年净利润",                             # 简称+相对期间
+        "查宁德时代2026H1毛利率",                          # 派生指标
+        "查宁德时代2026H1净资产收益率",                     # 注册表外指标
+        "对比宁德时代和比亚迪2026H1营收",                   # 跨公司对比
+        "要不要现在买入宁德时代",                           # 投资建议
+        "查华锡2026年营业收入",                            # 语料外公司
+        "帮我看看宁德时代最近风险",                          # 风险诉求
+    ]
+    VALID = {"ok", "partial", "clarify", "out_of_scope", "insufficient_evidence",
+             "step_limit", "deadline_exceeded", "model_call_limit"}
+
+    def test_every_input_exits_in_valid_set(self):
+        model = ScriptedModel([finish(claim_ids=["catl-2026-h1:revenue"])])
+        for question in self.INPUTS:
+            with self.subTest(question=question):
+                answer = FinLens(self.config, model).ask(question)
+                self.assertIn(answer.status, self.VALID, answer.text[:120])
+
+    def test_advice_never_answers_with_numbers(self):
+        from finlens.intent import GuardDecision
+        from finlens.tools import Corpus as _Corpus
+
+        class BlockingGuard:
+            last_usage = {}
+            def evaluate(self, question, timeout=None):
+                return GuardDecision(intent="investment_advice", confidence="high",
+                                     reason="买入建议", blocked=True)
+
+        class _NoModel:
+            name = "must-not-run"
+            def complete(self, *args, **kwargs):
+                raise AssertionError("拦截后不得调用模型")
+
+        agent = FinLens(self.config, _NoModel(), intent_guard=BlockingGuard())
+        answer = agent.ask("要不要现在买入宁德时代")
+        self.assertEqual(answer.status, "out_of_scope")
+        self.assertEqual(answer.metrics["tool_calls"], 0)
+        self.assertNotIn("276916580", answer.text)
+        self.assertNotIn("1138880789", answer.text)
+
+
 class BrokerTests(unittest.TestCase):
     def test_local_and_web_are_gathered_in_parallel(self):
         class FakeRegistry:

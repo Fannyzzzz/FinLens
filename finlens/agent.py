@@ -22,6 +22,7 @@ from .resolver import Resolver
 from .retrieval import HybridReranker, Reranker, VectorIndex
 from .schema import Answer, METRICS, SOURCES, ToolResult
 from .ingest import extract_open_metric as _extract_open_metric
+from . import metrics_registry as metric_registry
 from .tools import Corpus, TOOL_SCHEMAS, ToolRegistry
 from .trace import Trace
 from .transport import TransportError
@@ -381,9 +382,17 @@ class FinLens:
             return result
 
         def open_extract(step):
-            """Tier-3: locate unregistered metric rows in local snapshots."""
+            """Tier-3: locate open-metric rows in local snapshots.
+
+            Targets are BOTH freshly proposed labels and previously registered
+            open metrics (registration is runtime-only; the fact must be
+            re-extracted from corpus text on every ask).
+            """
             extracted_any = False
-            for label in required.open_metrics:
+            labels = list(dict.fromkeys(
+                list(required.open_metrics) +
+                [m for m in required.metrics if metric_registry.is_open_metric(m)]))
+            for label in labels:
                 docs = [d for d in self.corpus.documents
                         if company and d.company == company and d.origin == "local"]
                 found, error = None, None
