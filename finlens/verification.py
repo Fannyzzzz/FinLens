@@ -63,6 +63,17 @@ class EvidenceStore:
     def canonical_ids(self):
         return {row["fact_id"] for row in self._canonical}
 
+    def adopt_extracted(self, doc, fact):
+        """Register a post-gather extracted fact on an already-stored document."""
+        self.documents.setdefault(doc.id, doc)
+        self.facts[fact.id] = (doc, fact)
+        self._canonical.append({"key": fact.key(doc.company),
+                                "normalized": fact.normalized,
+                                "priority": _origin_priority(doc),
+                                "fact_id": fact.id})
+        if fact.id not in self.canonical_ids:
+            pass  # membership re-checked below via property
+
     def add(self, documents):
         docs = []
         for doc in documents:
@@ -219,7 +230,7 @@ class EvidenceStore:
                 cite_docs.append(candidate)
             citations = "".join(citation(candidate) for candidate in cite_docs)
             direct.append("- %s %s：%s%s（%s，%s，%s）。%s" % (
-                fact.period, METRICS[fact.metric], fact.value, fact.unit,
+                fact.period, metrics_registry.name(fact.metric), fact.value, fact.unit,
                 fact.scope, fact.currency, fact.basis, citations))
         # Only deterministic derived claims; never accept free-form numeric prose.
         local = [(d, f) for i, (d, f) in self.facts.items() if i in claims and d.source == "local"]
@@ -255,7 +266,7 @@ class EvidenceStore:
                     doc = self.documents[item["document_id"]]
                     pieces.append(item["value"] + item["unit"] + citation(doc))
                 verification.append("- 数据存在冲突：%s %s（%s/%s/%s）分别为 %s。保留各来源原值，需回查原始公告及更正记录；上述财报口径计算不能消除该分歧。" % (
-                    conflict["period"], METRICS[conflict["metric"]], conflict["scope"], conflict["currency"], conflict["basis"], "；".join(pieces)))
+                    conflict["period"], metrics_registry.name(conflict["metric"]), conflict["scope"], conflict["currency"], conflict["basis"], "；".join(pieces)))
         elif len({evidence_channel(d) for d in self.documents.values() if d.facts}) >= 2:
             comparable = any(len({evidence_channel(d) for d, f in pairs}) >= 2 for pairs in self.comparison_groups(question).values())
             ref_docs = {}
@@ -282,7 +293,9 @@ class EvidenceStore:
             for issue in doc.pending:
                 if metrics and issue.get("metric") in metrics:
                     supplemental.append("- 指标待核验：%s，原因 %s；原文位置 %s。%s" % (
-                        METRICS[issue["metric"]], issue["reason"], issue["locator"], citation(doc)))
+                        metrics_registry.name(issue["metric"])
+                        if issue["metric"] in METRICS else issue["metric"],
+                        issue["reason"], issue["locator"], citation(doc)))
         if supplemental:
             lines.extend(["", "补充线索（未纳入结论）"])
             lines.extend(supplemental)

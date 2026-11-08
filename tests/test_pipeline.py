@@ -83,6 +83,40 @@ class PipelineTests(unittest.TestCase):
         self.assertIn("营业收入", names)
         self.assertNotIn("净资产收益率", names)
 
+    class _OpenSpecParser:
+        def __init__(self, label):
+            self.label = label
+        def parse(self, question, anchor_year, known_periods, supported_companies, timeout=None):
+            from finlens.queryspec import SpecResult, build_required_from_spec
+            spec = build_required_from_spec(
+                {"metrics": [self.label],
+                 "periods": [{"kind": "explicit", "value": "2026H1"}],
+                 "risk": False, "crosscheck": False, "ambiguous": []},
+                anchor_year, known_periods)
+            return SpecResult(spec=spec, entity_raw="宁德时代", used_model=True)
+
+    def test_open_metric_extracted_from_statement_row(self):
+        # 未注册指标“研发费用”：spec 归一为行名称，开放抽取从利润表切片取数
+        model = ScriptedModel([finish(claim_ids=["open:研发费用:catl-2026-h1"])])
+        answer = FinLens(self.config, model,
+                         queryspec_parser=self._OpenSpecParser("研发费用")).ask(
+            "查宁德时代2026H1研发费用")
+        self.assertEqual(answer.status, "ok")
+        self.assertIn("11376545千元", answer.text)
+        events = self.events(answer)
+        extraction = next(e for e in events if e["kind"] == "OpenExtraction")
+        self.assertTrue(extraction["found"])
+        self.assertEqual(extraction["fact_id"], "open:研发费用:catl-2026-h1")
+
+    def test_open_metric_not_found_is_honest(self):
+        # 语料切片中没有该行 → 检索不到、不编造数值、明示证据不足
+        model = ScriptedModel([finish(claim_ids=[])])
+        answer = FinLens(replace(self.config, max_steps=2), model,
+                         queryspec_parser=self._OpenSpecParser("商誉减值损失")).ask(
+            "查宁德时代2026H1商誉减值损失")
+        self.assertIn("证据不足", answer.text)
+        self.assertNotIn("商誉减值损失：", answer.text)
+
     def test_registered_derived_metric_does_not_clarify(self):
         # 毛利率已是注册表派生指标：不再澄清，走正常流水线
         model = ScriptedModel([finish(claim_ids=["catl-2026-h1:revenue"])])

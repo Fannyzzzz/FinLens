@@ -173,15 +173,16 @@ def build_required_from_spec(spec, anchor_year, known_periods):
     interim = metrics_registry.interim_unsupported()
     interim_hit = [w for w in interim
                    if any(w in metric for metric in unknown + (spec.get("unsupported_metrics") or []))]
+    # 未入注册表的指标 → 第 3 层开放抽取目标（不是澄清）；仅暂不支持名单仍澄清
     open_metrics = [m for m in unknown if not any(w in m for w in interim)]
 
     required = RequiredSpec(
-        metrics=metrics, open_metrics=open_metrics, period=period, extra_periods=extra,
+        metrics=metrics + open_metrics, open_metrics=open_metrics,
+        period=period, extra_periods=extra,
         risk=risk, risk_hint=risk_hint, crosscheck=crosscheck,
         channels=["local", "web"],
         comparison=comparison,
-        # 未注册/暂不支持/模型自报歧义的指标一律 clarify，绝不静默跳过
-        ambiguous=ambiguous + (["metric"] if interim_hit or unknown else []) +
+        ambiguous=ambiguous + (["metric"] if interim_hit else []) +
                   (["period"] if period_ambiguous else []),
         source="queryspec",
     )

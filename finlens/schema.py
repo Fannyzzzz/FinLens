@@ -27,7 +27,7 @@ class Fact:
     evidence_locator: str = ""
 
     def __post_init__(self):
-        if self.metric not in METRICS or self.unit not in UNITS:
+        if self.metric not in metrics_registry.all_ids() or self.unit not in UNITS:
             raise ValueError("unsupported financial metric or unit")
         try:
             parsed = Decimal(self.value)

@@ -21,6 +21,7 @@ from .parsing import DecisionParseError, parse_decision
 from .resolver import Resolver
 from .retrieval import HybridReranker, Reranker, VectorIndex
 from .schema import Answer, METRICS, SOURCES, ToolResult
+from .ingest import extract_open_metric as _extract_open_metric
 from .tools import Corpus, TOOL_SCHEMAS, ToolRegistry
 from .trace import Trace
 from .transport import TransportError
@@ -51,7 +52,8 @@ def _base_metrics(config, guard_decision, guard_usage):
 
 
 class FinLens:
-    def __init__(self, config=None, model=None, registry=None, intent_guard=None):
+    def __init__(self, config=None, model=None, registry=None, intent_guard=None,
+                 queryspec_parser=None):
         self.config = config or Config()
         if not Path(self.config.data_path).is_file():
             raise ValueError("corpus not found: %s; run `python3 -m finlens dev ingest --fetch`"
@@ -76,8 +78,9 @@ class FinLens:
         self.intent_guard = intent_guard
         if self.intent_guard is None and isinstance(self.model, CompatibleChatModel):
             self.intent_guard = AdviceIntentGuard(self.model)
-        self.queryspec_parser = (QuerySpecParser(self.model)
-                                 if isinstance(self.model, CompatibleChatModel) else None)
+        self.queryspec_parser = queryspec_parser or (
+            QuerySpecParser(self.model)
+            if isinstance(self.model, CompatibleChatModel) else None)
 
     def ask(self, question, session="default", resolved=None):
         if not isinstance(question, str) or not question.strip() or len(question) > 1500:
@@ -148,8 +151,9 @@ class FinLens:
             if resolved.get("metrics"):
                 resolution.metric.metrics = list(resolved["metrics"])
                 resolution.metric.clarify = False
-        # spec 声明的指标歧义/未注册指标直接触发澄清——问而不猜，与 legacy 结果无关
-        spec_metric_clarify = ("metric" in required.ambiguous) or bool(required.open_metrics)
+        # spec 声明的暂不支持指标（ROE/EBITDA 等）触发澄清；
+        # 未注册指标走第 3 层开放抽取，不澄清
+        spec_metric_clarify = "metric" in required.ambiguous
         if spec_metric_clarify:
             resolution.metric.clarify = True
             resolution.clarify = True
@@ -323,6 +327,34 @@ class FinLens:
                 trace.add("Coverage", step, **coverage_snapshot.to_dict())
             return result
 
+        def open_extract(step):
+            """Tier-3: locate unregistered metric rows in local snapshots."""
+            extracted_any = False
+            for label in required.open_metrics:
+                docs = [d for d in self.corpus.documents
+                        if company and d.company == company and d.origin == "local"]
+                found, error = None, None
+                try:
+                    found, error = _extract_open_metric(label, docs, required.period or "")
+                except Exception as exc:
+                    error = type(exc).__name__
+                if found is None:
+                    trace.add("OpenExtraction", metric=label, found=False, error=error)
+                    continue
+                doc, fact = found
+                doc.facts.append(fact)  # frozen dataclass, mutable facts list
+                store.adopt_extracted(doc, fact)
+                if doc.id not in ranked_ids:
+                    ranked_ids.append(doc.id)
+                extracted_any = True
+                trace.add("OpenExtraction", metric=label, found=True, fact_id=fact.id,
+                          value=fact.value + fact.unit, doc=doc.id, locator=doc.locator)
+            if extracted_any and config.coverage_enabled:
+                coverage_snapshot = planner.assess(required, company, store, attempts,
+                                                   config.max_steps - step, remaining())
+                trace.add("Coverage", step, **coverage_snapshot.to_dict())
+            return extracted_any
+
         def do_gather(step):
             nonlocal coverage_snapshot
             result = self.broker.gather(company, question)
@@ -359,6 +391,7 @@ class FinLens:
         safe_reasons = ("local_alias_match", "session_memory", "user_confirmed")
         if company and resolution.company.reason in safe_reasons:
             do_gather(0)
+            open_extract(0)
             gathered = True
 
         finished = False
@@ -441,6 +474,7 @@ class FinLens:
                               source="model_action.company", remembered=True)
                     self.memory.remember(company, session)
                     do_gather(step)
+                    open_extract(step)
                     gathered = True
                     continue
 
@@ -461,6 +495,7 @@ class FinLens:
                     company = extracted_company
                     self.memory.remember(company, session)
                     do_gather(step)
+                    open_extract(step)
                     continue
                 metrics["tool_attempts"] += 1
 

@@ -460,6 +460,44 @@ def _income_facts(source_id, period, url, pages):
     return _table_facts("income", source_id, period, url, pages)
 
 
+def extract_open_metric(label, docs, period_hint=""):
+    """Tier-3 open extraction: locate a statement row by label, verbatim quote.
+
+    Scans company disclosure chunks for a line starting with the label and
+    carrying at least two numbers plus a unit context. The Fact's evidence is
+    the line itself (verbatim), attached to the containing document.
+    """
+    try:
+        metric_id = metric_registry.register_open_metric(label)
+    except ValueError:
+        return None, "invalid_label"
+    for doc in docs:
+        if doc.source != "local" or doc.chunk_type not in ("section", "table"):
+            continue
+        for line in doc.text.splitlines():
+            stripped = line.strip()
+            if not stripped.startswith(label):
+                continue
+            numbers = _NUM.findall(line)
+            if len(numbers) < 2:
+                continue
+            unit = _unit(line) or _unit(doc.text[:300])
+            if not unit:
+                continue
+            period = period_hint
+            if not period:
+                periods = [f.period for f in doc.facts] or []
+                period = max(periods) if periods else ""
+            if not period:
+                return None, "period_unknown"
+            fact_id = "open:" + label + ":" + doc.id.split(":p")[0]
+            fact = Fact(id=fact_id, metric=metric_id,
+                        value=_parse_number(numbers[0]), unit=unit, period=period,
+                        evidence_text=stripped[:600], evidence_locator=doc.locator)
+            return (doc, fact), None
+    return None, "row_not_found"
+
+
 def derive_metrics_facts(documents):
     """Compute tier-2 derived facts (e.g. 毛利率) from tier-1 facts.
 

@@ -114,6 +114,35 @@ def derived_config(metric_id):
     return dict(entry["derived"]) if entry.get("derived") else None
 
 
+def register_open_metric(label):
+    """Register a tier-3 open metric (runtime only, not persisted to disk).
+
+    The label is the row name as written in disclosure tables (e.g. 研发费用);
+    open facts use id "open:<label>" so citations stay stable across runs.
+    """
+    label = (label or "").strip()
+    if not 2 <= len(label) <= 20:
+        raise ValueError("open metric label must be 2-20 characters")
+    banned = set("{}[]<>\\|^*`")
+    if any(ch in banned for ch in label):
+        raise ValueError("open metric label contains banned characters")
+    # Metric id IS the label: spec tags, coverage rows and fact.metric all use
+    # the same string, and a label equal to a registry id cannot occur (it
+    # would have resolved as a registry metric instead of reaching open tier).
+    data = _load()
+    if label not in data["entries"]:
+        data["entries"][label] = {"id": label, "name": label, "tier": 3,
+                                  "synonyms": [label], "extraction": None,
+                                  "derived": None, "open": True}
+        data["order"].append(label)
+    return label
+
+
+def is_open_metric(metric_id):
+    entry = _load()["entries"].get(metric_id)
+    return bool(entry and entry.get("open"))
+
+
 def interim_unsupported():
     """Metrics not yet covered by any tier; asking for them clarifies (for now)."""
     return list(_load()["interim_unsupported"])

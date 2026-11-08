@@ -23,8 +23,9 @@ class ValidationTests(unittest.TestCase):
             anchor_year=2026, known_periods=["2026H1", "2026Q3"])
         self.assertIn("revenue", spec.metrics)
         self.assertIn("gross_margin", spec.metrics)
+        # 市盈率注册表外 → 不再澄清，进入第 3 层开放抽取目标
         self.assertIn("市盈率", spec.open_metrics)
-        self.assertIn("metric", spec.ambiguous)  # 无直接层指标可抽 → 澄清（P3.5 前行为）
+        self.assertNotIn("metric", spec.ambiguous)
 
     def test_interim_unsupported_clarifies(self):
         spec = build_required_from_spec(

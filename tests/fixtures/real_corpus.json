@@ -365,6 +365,26 @@
         }
       ],
       "chunk_type": "article"
+    },
+    {
+      "id": "catl-2026-h1:p78:s9",
+      "company": "宁德时代",
+      "source": "local",
+      "title": "宁德时代2026年半年度报告｜第78页｜合并利润表",
+      "text": "3、合并利润表\n 单位：千元\n            项目       2026 年半年度                 2025 年半年度\n三、营业利润（亏损以“—”号填列）       55,664,757           38,820,520\n加：营业外收入                          1,180,221             1,004,882\n减：营业外支出                            18,121               962,796\n四、利润总额（亏损总额以“—”号填列）     56,826,857            39,862,606\n      研发费用                           11,376,545            10,094,566\n",
+      "published_at": "2026-07-25",
+      "locator": "https://static.cninfo.com.cn/finalpage/2026-07-25/1225441586.PDF#page=78",
+      "facts": [],
+      "risks": [],
+      "synthetic": false,
+      "section": "合并利润表",
+      "page": 78,
+      "source_kind": "exchange_filing",
+      "snapshot_sha256": "d96b5d49ae75bec5913d032de781873565f5405bf99fd8b011eab152549862b9",
+      "snapshot_path": "",
+      "pending": [],
+      "chunk_type": "section",
+      "origin": "local"
     }
   ]
 }
