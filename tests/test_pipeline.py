@@ -76,12 +76,20 @@ class PipelineTests(unittest.TestCase):
             name = "must-not-run"
             def complete(self, *args, **kwargs):
                 raise AssertionError("model must not run for a clarify result")
-        answer = FinLens(self.config, NoModel()).ask("查宁德时代2026H1毛利率")
+        answer = FinLens(self.config, NoModel()).ask("查宁德时代2026H1净资产收益率")
         self.assertEqual(answer.status, "clarify")
         self.assertEqual(answer.metrics["model_calls"], 0)
         names = [row["name"] for row in answer.candidates]
         self.assertIn("营业收入", names)
-        self.assertNotIn("毛利率", names)
+        self.assertNotIn("净资产收益率", names)
+
+    def test_registered_derived_metric_does_not_clarify(self):
+        # 毛利率已是注册表派生指标：不再澄清，走正常流水线
+        model = ScriptedModel([finish(claim_ids=["catl-2026-h1:revenue"])])
+        answer = FinLens(self.config, model).ask("查宁德时代2026H1毛利率")
+        self.assertNotEqual(answer.status, "clarify")
+        self.assertGreaterEqual(answer.metrics["model_calls"], 1)
+        self.assertTrue(any(e["kind"] == "Gather" for e in self.events(answer)))
 
     def test_ambiguous_company_clarifies(self):
         resolver = Resolver(StubCorpus({"甲公司": ["共同简称"], "乙公司": ["共同简称"]}))

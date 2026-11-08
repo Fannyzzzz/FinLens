@@ -13,18 +13,16 @@ import ssl
 import subprocess
 import tempfile
 from datetime import date, datetime, timezone
+from decimal import Decimal
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlparse, urlunparse
 from urllib.request import HTTPRedirectHandler, Request, build_opener, urlopen
 
 from .schema import Document, Fact
+from . import metrics_registry as metric_registry
 
-_METRIC_LABELS = {
-    "revenue": re.compile(r"^\s*营业收入(?:（|\s|$)"),
-    "net_profit": re.compile(r"^\s*归属于上市公司股东的净利润(?:（|\s|$)"),
-    "operating_cashflow": re.compile(r"^\s*经营活动产生的现金流量净额(?:（|\s|$)"),
-}
+# Metric row patterns live in the metric registry (data, not code).
 _NUM = re.compile(r"(?<![\w.])-?\d[\d,]*(?:\.\d+)?(?![\w.])")
 _UNIT = re.compile(r"[（(]\s*(千元|万元|亿元|元)\s*[）)]|单位(?:为)?[：:]\s*(千元|万元|亿元|元)")
 _SECTION = re.compile(r"^\s*(?:第[一二三四五六七八九十]+节\s*)?[一二三四五六七八九十]+[、．.]\s*[^\d].{3,60}$")
@@ -252,12 +250,12 @@ def fetch_search_citation(citation, company, retrieved_at=None, snapshot_dir=Non
             temp.flush()
             pages = _run_pdf(temp.name)
         period = _period_from_pdf(pages, title)
-        pairs, pending = _summary_facts(source_id, company, period, final_url, pages) if period else ([], [
+        pairs, pending = _table_facts("summary", source_id, period, final_url, pages) if period else ([], [
             {"metric": "financial_summary", "reason": "report_period_not_explicit", "locator": final_url}])
-        facts = [fact for _, fact in pairs]
+        facts = [fact for _, _, fact in pairs]
         risks_by_page = _risk_excerpts(pages)
         risks = [risk for _, rows in sorted(risks_by_page.items()) for risk in rows][:10]
-        page_indexes = sorted({index for index, _ in pairs} | set(risks_by_page))
+        page_indexes = sorted({index for index, _, _ in pairs} | set(risks_by_page))
         excerpts = [pages[index][:6000] for index in page_indexes]
         page_text = "\n".join(excerpts) if excerpts else "\n".join(pages[:3])[:6000]
         published = _pdf_publication_date(pages)
@@ -328,85 +326,188 @@ def _parse_number(token):
     return str(token.replace(",", ""))
 
 
-def _summary_facts(source_id, company, period, url, pages):
-    facts, pending = [], []
-    summary = None
-    for index, page in enumerate(pages[:16]):
-        if ("主要会计数据和财务指标" in page or "主要财务数据" in page) and "营业收入" in page and "本报告期" in page:  
-            summary = index
-            break
-    if summary is None:
-        return facts, [{"metric": "financial_summary", "reason": "summary_table_not_found", "locator": url}]
-    lines = pages[summary].splitlines()
-    for metric, label in _METRIC_LABELS.items():
-        matched = next((i for i, line in enumerate(lines) if label.match(line)), None)
-        # Some issuers wrap the "attributable net profit" label around the
-        # current-period amount (e.g. the label's final "净利润" appears after
-        # the number row). Anchor on the specific heading, then keep the same
-        # nearby number/unit checks below.
-        if matched is None and metric == "net_profit":
-            for i, line in enumerate(lines):
-                if "归属于上市公司股东的" in line and any(
-                        "净利润" in later for later in lines[i:i + 4]):
-                    matched = i
-                    break
-        locator = url + "#page=" + str(summary + 1)
-        if matched is None:
-            pending.append({"metric": metric, "reason": "row_not_found", "locator": locator})
-            continue
-        # A wrapped metric label can put its numbers on the next line and its
-        # unit on the line after that. Do not read the following metric's row.
-        row_lines = [lines[matched]]
-        for next_line in lines[matched + 1:matched + 3]:
-            if any(other.match(next_line) for other in _METRIC_LABELS.values()):
+def _metrics_for_table(kind):
+    """Registry metrics extracted from a given table kind, in registry order."""
+    for metric_id, entry in metric_registry.iter_direct():
+        extraction = entry.get("extraction") or {}
+        if extraction.get("table") == kind:
+            yield metric_id, entry
+
+
+def _match_row(pattern, lines, wrap=None):
+    """Match a metric row; long labels may wrap across neighbouring lines."""
+    matched = next((i for i, line in enumerate(lines) if pattern.match(line)), None)
+    if matched is None and wrap:
+        anchor, tail = wrap["anchor"], wrap["tail"]
+        for i, line in enumerate(lines):
+            if anchor in line and any(tail in later for later in lines[i:i + 4]):
+                matched = i
                 break
-            row_lines.append(next_line)
+    return matched
+
+
+def _table_facts(kind, source_id, period, url, pages):
+    """Extract direct registry metrics from one disclosure table kind.
+
+    Summary tables keep label and numbers on one page; balance/income tables
+    put the heading and the rows on neighbouring pages, so rows are searched
+    across the registry window starting at the anchor page.
+    """
+    facts, pending = [], []
+    specs = list(_metrics_for_table(kind))
+    if not specs:
+        return facts, pending
+    first = specs[0][1]["extraction"]
+    anchors = sorted({a for _, entry in specs
+                      for a in entry["extraction"].get("table_anchor", [])})
+    # Summary tables sit in the first pages; balance/income headings live deep
+    # in the document, so only the summary heading scan is windowed.
+    window = max((entry["extraction"].get("search_window_pages") or 0)
+                 for _, entry in specs) or len(pages)
+    scan_pages = pages[:window] if kind == "summary" else pages
+    table_page = None
+    for index, page in enumerate(scan_pages):
+        if not any(anchor in page for anchor in anchors):
+            continue
+        if kind == "summary":
+            if not all(req in page for req in first.get("table_requires", [])):
+                continue
+        elif not any(re.search(r"(?:^|\n)\s*(?:[0-9一二三四五六七八九十]{1,4}[、.．]\s*)?"
+                               + re.escape(anchor), page)
+                     for anchor in anchors):
+            continue
+        table_page = index
+        break
+    if table_page is None:
+        for metric_id, _ in specs:
+            pending.append({"metric": metric_id, "reason": "table_not_found", "locator": url})
+        return facts, pending
+
+    anchor_text = pages[table_page]
+    anchor_pos = min((pos for pos in (anchor_text.find(a) for a in anchors) if pos >= 0),
+                     default=0)
+    unit_context = _unit(anchor_text[anchor_pos:anchor_pos + 350]) or _unit(anchor_text[:700])
+
+    if kind == "summary":
+        row_pages = [table_page]
+    else:
+        # Parent-company statements follow the consolidated ones within a few
+        # pages; the row window keeps extraction on the consolidated table.
+        row_window = min((entry["extraction"].get("row_window_pages") or 4)
+                         for _, entry in specs)
+        row_pages = list(range(table_page, min(table_page + row_window, len(pages))))
+
+    for metric_id, entry in specs:
+        extraction = entry["extraction"]
+        pattern = metric_registry.pdf_row_pattern(metric_id)
+        other_patterns = [metric_registry.pdf_row_pattern(other)
+                          for other, _ in specs if other != metric_id]
+        found = None
+        for page_index in row_pages:
+            lines = pages[page_index].splitlines()
+            matched = _match_row(pattern, lines, extraction.get("wrap"))
+            if matched is None:
+                continue
+            row_lines = [lines[matched]]
+            for next_line in lines[matched + 1:matched + 3]:
+                if any(other.match(next_line) for other in other_patterns):
+                    break
+                row_lines.append(next_line)
+            found = (page_index, lines, matched, row_lines)
+            break
+        if found is None:
+            pending.append({"metric": metric_id, "reason": "row_not_found",
+                            "locator": url + "#page=" + str(table_page + 1)})
+            continue
+        page_index, lines, matched, row_lines = found
         row = "\n".join(row_lines)
-        label_match = label.match(lines[matched])
+        locator = url + "#page=" + str(page_index + 1)
+        label_match = pattern.match(lines[matched])
         after_label = lines[matched][label_match.end():] if label_match else lines[matched]
-        first_value_line = after_label if _NUM.search(after_label) or re.match(r"\s*--", after_label) else (row_lines[1] if len(row_lines) > 1 else "")
+        first_value_line = after_label if _NUM.search(after_label) or re.match(r"\s*--", after_label) \
+            else (row_lines[1] if len(row_lines) > 1 else "")
         if re.match(r"\s*--(?:\s|$)", first_value_line):
-            pending.append({"metric": metric, "reason": "current_period_column_is_blank", "locator": locator,
-                            "quote": row[:300]})
+            pending.append({"metric": metric_id, "reason": "current_period_column_is_blank",
+                            "locator": locator, "quote": row[:300]})
             continue
         numbers = _NUM.findall(first_value_line)
-        unit = _unit(row) or _unit("\n".join(lines[max(0, matched - 25):matched]))
-        # Need current and comparison value, otherwise column alignment is ambiguous.
+        unit = _unit(row) or unit_context or \
+            _unit("\n".join(lines[max(0, matched - 25):matched]))
         if len(numbers) < 2 or not unit:
-            pending.append({"metric": metric, "reason": "unit_or_comparison_column_missing", "locator": locator,
-                            "quote": row[:300]})
+            pending.append({"metric": metric_id, "reason": "unit_or_comparison_column_missing",
+                            "locator": locator, "quote": row[:300]})
             continue
-        facts.append(Fact(id=source_id + ":" + metric, metric=metric,
-                          value=_parse_number(numbers[0]), unit=unit, period=period,
-                          evidence_text=row.strip()[:600], evidence_locator=locator))
-    return [(summary, f) for f in facts], pending
+        facts.append((page_index, kind, Fact(
+            id=source_id + ":" + metric_id, metric=metric_id,
+            value=_parse_number(numbers[0]), unit=unit, period=period,
+            evidence_text=row.strip()[:600], evidence_locator=locator)))
+    return facts, pending
 
 
-def _liability_fact(source_id, period, url, pages):
-    heading = None
-    for i, page in enumerate(pages):
-        if re.search(r"(?:^|\n)\s*(?:1[、.]\s*)?合并资产负债表", page):
-            heading = i
-            break
-    if heading is None:
-        return None, {"metric": "liabilities", "reason": "consolidated_balance_sheet_not_found", "locator": url}
-    heading_text = pages[heading]
-    unit = _unit(heading_text[heading_text.find("合并资产负债表"):heading_text.find("合并资产负债表") + 350])
-    if not unit:
-        unit = _unit(heading_text[:700])
-    for i in range(heading, min(heading + 7, len(pages))):
-        for line in pages[i].splitlines():
-            match = re.match(r"^\s*负债合计\s+(.+)$", line)
-            if match:
-                numbers = _NUM.findall(match.group(1))
-                locator = url + "#page=" + str(i + 1)
-                if not unit or len(numbers) < 2:
-                    return None, {"metric": "liabilities", "reason": "unit_or_comparison_column_missing",
-                                  "locator": locator, "quote": line.strip()[:300]}
-                return (i, Fact(id=source_id + ":liabilities", metric="liabilities",
-                                value=_parse_number(numbers[0]), unit=unit, period=period,
-                                evidence_text=line.strip()[:600], evidence_locator=locator)), None
-    return None, {"metric": "liabilities", "reason": "row_not_found", "locator": url + "#page=" + str(heading + 1)}
+def _income_facts(source_id, period, url, pages):
+    """Income-statement metrics; quarterly column layouts stay out (h1_fy_only)."""
+    facts, pending = [], []
+    specs = [(mid, entry) for mid, entry in _metrics_for_table("income")]
+    if not specs:
+        return facts, pending
+    suffix = period[4:] if period else ""
+    if suffix not in ("H1", "FY"):
+        for metric_id, _ in specs:
+            pending.append({"metric": metric_id,
+                            "reason": "income_statement_column_ambiguous_for_quarter",
+                            "locator": url})
+        return facts, pending
+    return _table_facts("income", source_id, period, url, pages)
+
+
+def derive_metrics_facts(documents):
+    """Compute tier-2 derived facts (e.g. 毛利率) from tier-1 facts.
+
+    Derived facts attach to the parent metric's document so retrieval, catalog
+    and citations work through the normal fact path. Idempotent.
+    """
+    added = 0
+    for metric_id, entry in metric_registry.iter_all():
+        config = entry.get("derived")
+        if not config:
+            continue
+        requires = config["requires"]
+        index = {}
+        for doc in documents:
+            for fact in doc.facts:
+                if fact.metric in requires:
+                    key = (doc.company, fact.period, fact.scope, fact.currency, fact.basis)
+                    index.setdefault(key, {})[fact.metric] = (doc, fact)
+        for key, by_metric in index.items():
+            if not all(metric in by_metric for metric in requires):
+                continue
+            company, period, scope, currency, basis = key
+            fact_id = metric_id + ":" + by_metric[requires[0]][0].id.split(":p")[0]
+            parent_doc, parent_fact = by_metric[requires[0]]
+            if any(f.id == fact_id for doc in documents for f in doc.facts):
+                continue
+            names = {}
+            for metric in requires:
+                doc, fact = by_metric[metric]
+                names[metric] = Decimal(fact.normalized)
+            try:
+                value = eval(config["formula"], {"__builtins__": {}}, dict(names))  # registry file is trusted data
+            except Exception:
+                continue
+            value = value if isinstance(value, Decimal) else Decimal(str(value))
+            text = config["describe"] + "；输入：" + "、".join(
+                "%s %s%s" % (metric_registry.name(m), by_metric[m][1].value, by_metric[m][1].unit)
+                for m in requires)
+            display = f"{value:.4f}".rstrip("0").rstrip(".")
+            derived = Fact(id=fact_id, metric=metric_id,
+                           value=display,
+                           unit=config["unit"], period=period, scope=scope,
+                           currency=currency, basis="derived",
+                           evidence_text=text[:600], evidence_locator=parent_fact.evidence_locator)
+            if derived not in parent_doc.facts:
+                parent_doc.facts.append(derived)  # frozen dataclass, mutable list
+                added += 1
+    return added
 
 
 def _risk_excerpts(pages):
@@ -518,16 +619,15 @@ def ingest_source(entry, snapshot):
     date.fromisoformat(entry["published_at"]) # 获取pdf原数据
     if entry["kind"] == "pdf":  # pdf文件
         pages = _run_pdf(path) # pdftotext -layout 抽文本并按 \f 分页
-        pairs, pending = _summary_facts(source_id, company, entry["period"], url, pages) # 在前 16 页找“主要会计数据和财务指标/主要财务数据”
-        liability, pending_liability = _liability_fact(source_id, entry["period"], url, pages) # 在前 7 页找“合并资产负债表”
-        if liability:
-            pairs.append(liability) 
-        if pending_liability:
-            pending.append(pending_liability) 
+        pairs, pending = _table_facts("summary", source_id, entry["period"], url, pages)
+        balance_pairs, pending_balance = _table_facts("balance", source_id, entry["period"], url, pages)
+        income_pairs, pending_income = _income_facts(source_id, entry["period"], url, pages)
+        pairs = pairs + balance_pairs + income_pairs
+        pending = pending + pending_balance + pending_income
         risks_by_page = _risk_excerpts(pages)
         by_page = {}
-        for page_index, fact in pairs:
-            by_page.setdefault(page_index, []).append(fact)
+        for page_index, table_kind, fact in pairs:
+            by_page.setdefault((page_index, table_kind), []).append(fact)
         docs, section = [], ""
         for i, page in enumerate(pages):
             if not page.strip():
@@ -549,15 +649,17 @@ def ingest_source(entry, snapshot):
                                      page=i + 1, source_kind="exchange_filing", snapshot_sha256=digest,
                                      snapshot_path=str(path.resolve()),
                                      pending=attached_pending, chunk_type="section"))
-            for table_name, table_facts in (("主要财务数据表", [f for f in by_page.get(i, []) if f.metric != "liabilities"]),
-                                            ("合并资产负债表", [f for f in by_page.get(i, []) if f.metric == "liabilities"])):
+            for table_kind, table_label in (("summary", "主要财务数据表"),
+                                            ("balance", "合并资产负债表"),
+                                            ("income", "合并利润表")):
+                table_facts = by_page.get((i, table_kind), [])
+                table_name = table_label
                 if not table_facts:
                     continue
                 header = next((line.strip() for line in page.splitlines() if "本报告期" in line or
                                "2026年6月30日" in line), "")
                 table_text = "\n".join([header] + [f.evidence_text for f in table_facts]).strip()
-                docs.append(Document(id=source_id + ":p" + str(i + 1) + ":table:" +
-                                     ("balance" if table_name == "合并资产负债表" else "summary"),
+                docs.append(Document(id=source_id + ":p" + str(i + 1) + ":table:" + table_kind,
                                      company=company, source="local",
                                      title=entry["title"] + "｜第" + str(i + 1) + "页｜" + table_name,
                                      text=table_text, published_at=entry["published_at"], locator=loc,
@@ -631,12 +733,13 @@ def build_corpus(manifest_path, snapshot_dir, output_path, report_path, fetch=Fa
         pending.extend({"source_id": entry["id"], **issue} for issue in issues)
         sources.append({"id": entry["id"], "company": entry["company"], "url": url,
                         "published_at": entry["published_at"], "snapshot": str(snapshot.resolve()), **stats})
+    derived_added = derive_metrics_facts(documents)
     payload = {"as_of": manifest["as_of"], "companies": manifest["companies"],
                "documents": [doc.to_dict() for doc in documents]}
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
     report = {"as_of": manifest["as_of"], "sources": sources, "document_count": len(documents),
-              "fact_count": sum(len(d.facts) for d in documents),
+              "fact_count": sum(len(d.facts) for d in documents), "derived_added": derived_added,
               "risk_count": sum(len(d.risks) for d in documents), "pending": pending,
               "corpus": str(output_path.resolve())}
     report_path.parent.mkdir(parents=True, exist_ok=True)

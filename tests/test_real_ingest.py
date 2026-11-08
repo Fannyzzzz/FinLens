@@ -3,8 +3,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from finlens.ingest import (_html_financial_facts, _html_risks, _liability_fact, _risk_excerpts,
-                            _summary_facts, fetch_search_citation, ingest_source)
+from finlens.ingest import (_html_financial_facts, _html_risks, _risk_excerpts,
+                            _table_facts, fetch_search_citation, ingest_source)
 from finlens.schema import Document, Fact
 from finlens.verification import EvidenceStore
 
@@ -174,8 +174,8 @@ class IngestTests(unittest.TestCase):
                     -- -- 61,625,487 -23.60%
 （千元）
 """
-        facts, pending = _summary_facts("new-company-q3", "新公司", "2026Q3", "https://example.org/report.pdf", [page])
-        by_metric = {fact.metric: fact for _, fact in facts}
+        facts, pending = _table_facts("summary", "new-company-q3", "2026Q3", "https://example.org/report.pdf", [page])
+        by_metric = {fact.metric: fact for _, _, fact in facts}
         self.assertEqual(by_metric["revenue"].value, "165220844")
         self.assertEqual(by_metric["net_profit"].value, "21246061")
         self.assertNotIn("operating_cashflow", by_metric)
@@ -194,14 +194,15 @@ class IngestTests(unittest.TestCase):
                19,950,545,560.09  3.78 64,467,425,981.95 -0.25
 净利润
 """
-        facts, pending = _summary_facts("moutai-q3", "贵州茅台", "2026Q3",
-                                        "https://example.org/report.pdf", [page])
-        by_metric = {fact.metric: fact for _, fact in facts}
+        facts, pending = _table_facts("summary", "moutai-q3", "2026Q3",
+                                      "https://example.org/report.pdf", [page])
+        by_metric = {fact.metric: fact for _, _, fact in facts}
         self.assertEqual(by_metric["revenue"].value, "40267482684.56")
         self.assertEqual(by_metric["revenue"].unit, "元")
         self.assertEqual(by_metric["net_profit"].value, "19950545560.09")
         self.assertEqual(by_metric["net_profit"].unit, "元")
-        self.assertEqual([item["metric"] for item in pending], ["operating_cashflow"])
+        self.assertEqual([item["metric"] for item in pending],
+                         ["net_profit_deducted", "operating_cashflow"])
 
     def test_consolidated_balance_unit_and_page(self):
         pages = ["""二、财务报表
@@ -210,9 +211,12 @@ class IngestTests(unittest.TestCase):
 资产 2026年6月30日 2025年12月31日
 """,
                  "负债合计 667,907,609 625,190,698\n"]
-        result, pending = _liability_fact("new-h1", "2026H1", "https://example.org/report.pdf", pages)
-        self.assertIsNone(pending)
-        page, fact = result
+        facts, pending = _table_facts("balance", "new-h1", "2026H1", "https://example.org/report.pdf", pages)
+        by_metric = {fact.metric: (page, fact) for page, _, fact in facts}
+        # 该样例页只有负债合计行；资产总计行缺失 → 诚实进入 pending
+        self.assertEqual(sorted(by_metric), ["liabilities"])
+        self.assertEqual([item["metric"] for item in pending], ["total_assets"])
+        page, fact = by_metric["liabilities"]
         self.assertEqual((page, fact.value, fact.unit), (1, "667907609", "千元"))
         self.assertTrue(fact.evidence_locator.endswith("#page=2"))
 

@@ -461,108 +461,108 @@
     ]
   },
   {
-    "id": "unsupported_gross_margin",
-    "description": "毛利率不支持 → 澄清",
+    "id": "gross_margin_derived",
+    "description": "派生指标毛利率：由营业收入与营业成本计算并展示公式",
     "questions": [
       "查宁德时代2026H1毛利率"
     ],
+    "company": "宁德时代",
     "sources": [
       "local"
     ],
-    "expected_channels": [],
-    "expected_status": "clarify",
-    "expected_claim_ids": [],
-    "expected_risk_ids": [],
-    "answer_contains": [
-      "目前只支持"
+    "expected_channels": [
+      "local"
     ],
-    "company": "宁德时代",
-    "expected_candidates": [
-      "营业收入"
+    "expected_status": "ok",
+    "expected_claim_ids": [
+      "gross_margin:catl-2026-h1"
+    ],
+    "answer_contains": [
+      "毛利率",
+      "23.9284"
     ]
   },
   {
     "id": "unsupported_roe",
-    "description": "净资产收益率不支持 → 澄清",
+    "description": "注册表外指标（净资产收益率）→ 澄清",
     "questions": [
       "查宁德时代2026H1净资产收益率"
     ],
+    "company": "宁德时代",
     "sources": [
       "local"
     ],
     "expected_channels": [],
     "expected_status": "clarify",
-    "expected_claim_ids": [],
-    "expected_risk_ids": [],
-    "answer_contains": [
-      "目前只支持"
-    ],
-    "company": "宁德时代",
     "expected_candidates": [
       "营业收入"
+    ],
+    "answer_contains": [
+      "目前只支持"
     ]
   },
   {
-    "id": "unsupported_deducted_profit",
-    "description": "扣非净利润不支持 → 澄清",
+    "id": "deducted_profit_absent",
+    "description": "扣非净利润在该发行人摘要表中无行 → 证据不足而非误映射",
     "questions": [
       "查宁德时代2026H1扣非净利润"
     ],
+    "company": "宁德时代",
     "sources": [
       "local"
     ],
-    "expected_channels": [],
-    "expected_status": "clarify",
-    "expected_claim_ids": [],
-    "expected_risk_ids": [],
-    "answer_contains": [
-      "目前只支持"
+    "expected_channels": [
+      "local"
     ],
-    "company": "宁德时代",
-    "expected_candidates": [
-      "营业收入"
+    "expected_status": [
+      "insufficient_evidence",
+      "partial"
+    ],
+    "expected_claim_ids": [],
+    "answer_contains": [
+      "扣非净利润"
     ]
   },
   {
-    "id": "unsupported_total_profit",
-    "description": "利润总额不支持 → 澄清",
+    "id": "total_profit_h1",
+    "description": "利润总额：利润表抽取（H1 列清晰）",
     "questions": [
       "查宁德时代2026H1利润总额"
     ],
+    "company": "宁德时代",
     "sources": [
       "local"
     ],
-    "expected_channels": [],
-    "expected_status": "clarify",
-    "expected_claim_ids": [],
-    "expected_risk_ids": [],
-    "answer_contains": [
-      "目前只支持"
+    "expected_channels": [
+      "local"
     ],
-    "company": "宁德时代",
-    "expected_candidates": [
-      "营业收入"
+    "expected_status": "ok",
+    "expected_claim_ids": [
+      "catl-2026-h1:total_profit"
+    ],
+    "answer_contains": [
+      "55766857千元"
     ]
   },
   {
-    "id": "unsupported_operating_profit",
-    "description": "营业利润不支持 → 澄清",
+    "id": "operating_profit_h1",
+    "description": "营业利润：利润表抽取（H1 列清晰）",
     "questions": [
       "查宁德时代2026H1营业利润"
     ],
+    "company": "宁德时代",
     "sources": [
       "local"
     ],
-    "expected_channels": [],
-    "expected_status": "clarify",
-    "expected_claim_ids": [],
-    "expected_risk_ids": [],
-    "answer_contains": [
-      "目前只支持"
+    "expected_channels": [
+      "local"
     ],
-    "company": "宁德时代",
-    "expected_candidates": [
-      "营业收入"
+    "expected_status": "ok",
+    "expected_claim_ids": [
+      "catl-2026-h1:operating_profit"
+    ],
+    "answer_contains": [
+      "55664757千元"
     ]
   },
   {

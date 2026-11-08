@@ -52,7 +52,7 @@ class RealModelTests(unittest.TestCase):
 
     def test_unsupported_metric_returns_clarify(self):
         config = replace(self.config, data_path=require_real_corpus(self))
-        answer = FinLens(config, self.model).ask("查宁德时代2026H1毛利率")
+        answer = FinLens(config, self.model).ask("查宁德时代2026H1净资产收益率")
         self.assertEqual(answer.status, "clarify")
         self.assertIn("营业收入", [row["name"] for row in answer.candidates])
         self.assertEqual(answer.metrics["tool_calls"], 0)

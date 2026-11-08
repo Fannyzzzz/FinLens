@@ -1,0 +1,251 @@
+{
+  "version": 1,
+  "description": "FinLens 指标注册表：三层指标体系的数据源。tier=1 直接从披露表格抽取；tier=2 由其他指标派生计算。加指标=加条目，不改代码。",
+  "metrics": [
+    {
+      "id": "revenue",
+      "name": "营业收入",
+      "tier": 1,
+      "synonyms": [
+        "营业收入",
+        "营收",
+        "主营收入"
+      ],
+      "extraction": {
+        "table": "summary",
+        "pdf_row": "^\\s*营业收入(?:（|\\s|$)",
+        "table_anchor": [
+          "主要会计数据和财务指标",
+          "主要财务数据"
+        ],
+        "table_requires": [
+          "本报告期"
+        ],
+        "search_window_pages": 16
+      },
+      "web_label": "(?:营业收入|营收)"
+    },
+    {
+      "id": "net_profit",
+      "name": "归母净利润",
+      "tier": 1,
+      "synonyms": [
+        "归属于上市公司股东的净利润",
+        "归母净利润",
+        "净利润"
+      ],
+      "extraction": {
+        "table": "summary",
+        "pdf_row": "^\\s*归属于上市公司股东的净利润(?:（|\\s|$)",
+        "table_anchor": [
+          "主要会计数据和财务指标",
+          "主要财务数据"
+        ],
+        "table_requires": [
+          "本报告期"
+        ],
+        "search_window_pages": 16,
+        "wrap": {
+          "anchor": "归属于上市公司股东的",
+          "tail": "净利润"
+        }
+      },
+      "web_label": "(?:归属于上市公司股东的净利润|归母净利润|归属母公司股东净利润|净利润)"
+    },
+    {
+      "id": "net_profit_deducted",
+      "name": "扣非净利润",
+      "tier": 1,
+      "synonyms": [
+        "扣非净利润",
+        "扣除非经常性损益后的净利润",
+        "归属于上市公司股东的扣除非经常性损益的净利润"
+      ],
+      "extraction": {
+        "table": "summary",
+        "pdf_row": "^\\s*归属于上市公司股东的扣除非经常性损益的净利润(?:（|\\s|$)",
+        "table_anchor": [
+          "主要会计数据和财务指标",
+          "主要财务数据"
+        ],
+        "table_requires": [
+          "本报告期"
+        ],
+        "search_window_pages": 16,
+        "wrap": {
+          "anchor": "归属于上市公司股东的扣除非经常性损益",
+          "tail": "净利润"
+        }
+      },
+      "web_label": "(?:归属于上市公司股东的扣除非经常性损益的净利润|扣非净利润)"
+    },
+    {
+      "id": "operating_cashflow",
+      "name": "经营活动现金流量净额",
+      "tier": 1,
+      "synonyms": [
+        "经营活动产生的现金流量净额",
+        "经营活动现金流",
+        "经营现金流",
+        "现金流"
+      ],
+      "extraction": {
+        "table": "summary",
+        "pdf_row": "^\\s*经营活动产生的现金流量净额(?:（|\\s|$)",
+        "table_anchor": [
+          "主要会计数据和财务指标",
+          "主要财务数据"
+        ],
+        "table_requires": [
+          "本报告期"
+        ],
+        "search_window_pages": 16
+      },
+      "web_label": "经营活动产生的现金流量净额"
+    },
+    {
+      "id": "liabilities",
+      "name": "负债总额",
+      "tier": 1,
+      "synonyms": [
+        "负债总额",
+        "负债合计",
+        "负债",
+        "债务"
+      ],
+      "extraction": {
+        "table": "balance",
+        "pdf_row": "^\\s*负债合计\\s+",
+        "table_anchor": [
+          "合并资产负债表"
+        ],
+        "search_window_pages": 7,
+        "row_window_pages": 7
+      },
+      "web_label": "负债合计"
+    },
+    {
+      "id": "total_assets",
+      "name": "资产总额",
+      "tier": 1,
+      "synonyms": [
+        "资产总额",
+        "资产总计",
+        "总资产"
+      ],
+      "extraction": {
+        "table": "balance",
+        "pdf_row": "^\\s*资产总计\\s+",
+        "table_anchor": [
+          "合并资产负债表"
+        ],
+        "search_window_pages": 7,
+        "row_window_pages": 7
+      },
+      "web_label": "资产总计"
+    },
+    {
+      "id": "operating_cost",
+      "name": "营业成本",
+      "tier": 1,
+      "synonyms": [
+        "营业成本"
+      ],
+      "extraction": {
+        "table": "income",
+        "pdf_row": "^\\s*其中：营业成本|^\\s*营业成本\\s+",
+        "table_anchor": [
+          "合并利润表"
+        ],
+        "search_window_pages": null,
+        "h1_fy_only": true,
+        "row_window_pages": 4
+      },
+      "web_label": "营业成本"
+    },
+    {
+      "id": "operating_profit",
+      "name": "营业利润",
+      "tier": 1,
+      "synonyms": [
+        "营业利润"
+      ],
+      "extraction": {
+        "table": "income",
+        "pdf_row": "^\\s*(?:[一二三四五六七八九十]{1,3}[、.．]\\s*)?营业利润",
+        "table_anchor": [
+          "合并利润表"
+        ],
+        "search_window_pages": null,
+        "h1_fy_only": true,
+        "row_window_pages": 4
+      },
+      "web_label": "营业利润"
+    },
+    {
+      "id": "total_profit",
+      "name": "利润总额",
+      "tier": 1,
+      "synonyms": [
+        "利润总额"
+      ],
+      "extraction": {
+        "table": "income",
+        "pdf_row": "^\\s*(?:[一二三四五六七八九十]{1,3}[、.．]\\s*)?利润总额",
+        "table_anchor": [
+          "合并利润表"
+        ],
+        "search_window_pages": null,
+        "h1_fy_only": true,
+        "row_window_pages": 4
+      },
+      "web_label": "利润总额"
+    },
+    {
+      "id": "gross_margin",
+      "name": "毛利率",
+      "tier": 2,
+      "synonyms": [
+        "毛利率",
+        "毛利"
+      ],
+      "extraction": null,
+      "derived": {
+        "formula": "(revenue - operating_cost) / revenue * 100",
+        "unit": "%",
+        "requires": [
+          "revenue",
+          "operating_cost"
+        ],
+        "same_period": true,
+        "describe": "毛利率 = (营业收入 − 营业成本) ÷ 营业收入"
+      }
+    },
+    {
+      "id": "debt_to_asset",
+      "name": "资产负债率",
+      "tier": 2,
+      "synonyms": [
+        "资产负债率"
+      ],
+      "extraction": null,
+      "derived": {
+        "formula": "liabilities / total_assets * 100",
+        "unit": "%",
+        "requires": [
+          "liabilities",
+          "total_assets"
+        ],
+        "same_period": true,
+        "describe": "资产负债率 = 负债总额 ÷ 资产总额"
+      }
+    }
+  ],
+  "interim_unsupported": [
+    "净资产收益率",
+    "ROE",
+    "EBITDA",
+    "每股收益",
+    "EPS"
+  ]
+}

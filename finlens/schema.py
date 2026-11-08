@@ -5,13 +5,12 @@ from decimal import Decimal, InvalidOperation
 import re
 from typing import Any, Dict, List, Optional
 
+from . import metrics_registry
 
 SOURCES = {"local": "本地财报", "news": "网页新闻", "report": "研报摘录"}
-METRICS = {
-    "revenue": "营业收入", "net_profit": "归母净利润",
-    "liabilities": "负债总额", "operating_cashflow": "经营活动现金流量净额",
-}
-UNITS = {"元": Decimal(1), "千元": Decimal(1000), "万元": Decimal(10000), "亿元": Decimal(100000000)}
+METRICS = metrics_registry.names_map()
+UNITS = {"元": Decimal(1), "千元": Decimal(1000), "万元": Decimal(10000),
+         "亿元": Decimal(100000000), "%": Decimal(1)}
 
 
 @dataclass(frozen=True)
