@@ -113,21 +113,23 @@ python3 -m finlens dev ablate --variant retrieval --out runs/ablation-retrieval-
 - 重构前的消融（Tool Accuracy 81.48%→95.45%、模型调用 3.3→2.1 等）保存在 `examples/coverage-ablation-summary.json` 与 `runs/ablation-live-token/`，**只作历史对照**。
 - 旧版 6 条真实模型案例保存在 `docs/live-model-cases.md` 与 `runs/live-cases/`；命令已不适用（`live_ask.sh` 已删除），但 trace 仍可读。
 
-## SFT 决策 LoRA（2026-11-07）
+## SFT 决策 LoRA（v2 协议定稿，2026-11-08）
 
-数据、训练、评估口径详见 [docs/sft.md](sft.md)。61 条留出 test 上：
+数据、训练、评估口径详见 [docs/sft.md](sft.md)。134 条留出 test 上：
 
 | 指标 | base Qwen2.5-0.5B | LoRA tuned |
 |---|---:|---:|
-| JSON 合法率 | 1.6% | **88.5%** |
-| 工具/公司准确率（9 条 action） | 0% | **100%** |
-| claim F1 | 0.0 | **0.782** |
-| completeness 准确率 | 0% | 78.9% |
-| 生成延迟 | 9.8s | 4.4s |
+| JSON 合法率 | 0% | **99.25%（133/134）** |
+| 工具选择（14 条 action） | 0% | **100%** |
+| 公司名准确率 | 0% | **100%** |
+| claim F1 | 0.0 | **0.975** |
+| risk F1 | 0.0 | 0.958 |
+| completeness 准确率 | 0% | 97.5% |
+| 生成延迟 | 12.6s | 6.1s |
 
-训练 30 步即早停（dev 8 条全对），58 分钟（M4/MPS + 梯度检查点）。7 条解析失败是多指标题缺 `risk_ids` 键等 schema 缺陷，属数据覆盖问题，不是解码截断。
+数据 877 条（v2：合并 local_search 工具、含扣非/资产总额/营业成本/利润表指标与开放指标样本）；实际训练 40 步早停（dev 连续满分），2 小时 14 分（M4/MPS，与人共用机器）。报告：`runs/sft-v2/eval_report.json`。
 
-定位：只证明“决策协议与证据选择可被 0.5B 学会”，不声称达到线上 hosted 模型水平。
+定位：证明“决策协议、证据选择、实体归一跟随可被 0.5B 学会”，不声称达到线上 hosted 模型水平。
 
 ## 边界
 

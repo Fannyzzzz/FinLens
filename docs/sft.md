@@ -49,44 +49,35 @@ python3 scripts/train_lora.py --epochs 3 --save-every 5 --eval-every 10 --patien
 | 存档 | 每 5 步可续训 checkpoint（adapter+optimizer+scheduler+进度），保留最近 2 份；dev 最优单独存 `adapter-best/` |
 | 早停 | 每 10 步在 8 条混合 dev 上评估；连续 2 次无提升即停 |
 
-### 实际运行（2026-11-07）
-
-- dev 分数在**第 10 步（第一次评估）即 1.0**，之后两次评估无提升 → 早停触发
-- 实际训练 30/114 步，耗时 58 分钟（MPS + 梯度检查点，每步约 100–120s）
-- 训练 loss：1.50（step 1）→ 0.016（step 10）→ 0.0003（step 30）
-
-## 4. 评估（61 条留出 test，greedy，fp16）
+## 4. 评估（v2 协议，134 条留出 test，greedy，fp16）
 
 ```bash
-python3 scripts/eval_decision.py --split runs/sft/test.jsonl --out runs/sft/eval_report.json
+python3 scripts/eval_decision.py --split runs/sft/test.jsonl \
+  --adapter runs/sft-v2/adapter --out runs/sft-v2/eval_report.json
 ```
 
 | 指标 | base | tuned |
 |---|---:|---:|
-| JSON 合法率 | 1.6% (1/61) | **88.5% (54/61)** |
-| action 样本数 | 9 | 9 |
-| 工具选择准确率 | 0% | **100% (9/9)** |
-| 公司名准确率 | 0% | **100%**（跟随 packet 提供的标准公司键；600519→贵州茅台的代码归一由 Resolver 完成，见下） |
-| query F1 | 0.0 | 0.697 |
-| claim F1 | 0.0 | **0.782** |
-| risk F1 | 0.0 | 0.750 |
-| completeness 准确率 | 0% | **78.9%** |
-| 生成延迟（192 token 预算） | 9.76s | **4.35s**（输出短且会停） |
+| 样本数 | 134 | 134 |
+| JSON 合法率 | 0%（61 条旧集为 1.6%） | **99.25%（133/134）** |
+| action 样本 | 14 | 14 |
+| 工具选择准确率 | 0% | **100%（14/14）** |
+| 公司名准确率 | 0% | **100%**（跟随 packet 标准公司键） |
+| query F1 | 0.0 | **0.897** |
+| claim F1 | 0.0 | **0.975** |
+| risk F1 | 0.0 | 0.958 |
+| completeness 准确率 | 0% | **97.5%** |
+| 生成延迟 | 12.65s | **6.08s** |
 
-口径：解析失败的输出 claim/risk/completeness 一律记 0（不按“双空=全对”计）；F1 基于集合交集。把生成预算提到 256 token 后 7 条失败依旧（json_rate 不变），排除截断因素。
+口径：解析失败的输出各项一律记 0；F1 基于集合交集；生成预算 256 token。
 
-### 失败模式（tuned，7 条解析失败 = 真实 schema 缺陷）
+### 失败模式（tuned，134 条中仅 1 条解析失败 + 3 条轻微漏选）
 
-- 3 条多指标题（“负债总额和归母净利润”）输出缺 `risk_ids` 键 → Schema 校验拒绝
-- 1 条输出既无 `action` 也无 `finish` 键
-- 3 条本地无数据题（华锡/600519）选错渠道
-- 另有 5 条 finish claim F1<1：多指标漏选/多选，或本地无数据题选错 ID
+- 1 条 abstain 样本输出缺 `query` 字段 → Schema 拒绝（无数据题的边界表达）
+- 3 条 finish claim F1<1：多指标题轻微漏选/多选
+- v1 时代的“多指标漏 risk_ids 键”问题已通过补样本消除
 
-改进方向都在数据侧：补多指标必须带全键的样本、补无数据题应走 `action` 或 `abstain` 的样本——不是解码参数问题。
-
-## 4.1 关于“公司名 100%”的准确解释
-
-600519→贵州茅台的归一是 **Resolver 代码**在 packet 进入模型前完成的（本地别名/股票代码表）。模型学到的是：问题原文与 packet 字段不一致时，**以 packet 的结构化 `company` 字段为准**发起补查——这是真实学到的行为（base 无法做到任何合法输出），但不是“模型懂股票代码”。不要在面试中把这一条说成模型具备实体归一能力。
+训练明细：877 条 v2 数据（含开放指标/缺口 action），实际训练 40 步即早停（dev 8 条连续满分），耗时 2 小时 14 分（M4/MPS + 梯度检查点，机器与人共用）。
 
 ## 5. 已知边界（诚实版）
 
