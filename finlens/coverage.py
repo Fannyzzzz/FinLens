@@ -12,7 +12,7 @@ from dataclasses import asdict, dataclass
 from .queryspec import RequiredSpec
 
 
-TOOL_SOURCE = {"local_financials": "local", "news_search": "news", "report_search": "report", "web_search": "web"}
+TOOL_SOURCE = {"local_search": "local", "web_search": "web"}
 
 
 @dataclass
@@ -104,8 +104,7 @@ class CoveragePlanner:
             can_address = ((source in expected_sources and not source_seen.get(source)) or
                            (missing_kinds & {"metric", "risk"} and source in expected_sources) or
                            ("crosscheck" in missing_kinds and
-                            (source in ("news", "report", "web") or
-                             has_news_facts and source in ("local", "report"))))
+                            (source in ("local", "web") or has_news_facts)))
             tool_attempts = [a for a in attempts if a["tool"] == tool]
             if tool not in attempted and can_address:
                 next_tools.append(tool)

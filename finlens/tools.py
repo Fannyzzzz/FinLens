@@ -32,7 +32,8 @@ def _citation_priority(citation):
 
 
 
-TOOL_NAMES = ("local_financials", "news_search", "report_search", "web_search")
+TOOL_NAMES = ("local_search", "web_search")
+LOCAL_CHANNELS = ("local", "news", "report")
 
 
 class NoRelevantSearchResults(Exception):
@@ -40,13 +41,15 @@ class NoRelevantSearchResults(Exception):
 
 
 TOOL_SCHEMAS = [
-    {"name": "local_financials", "description": "检索本地结构化财报。适合营收、净利润、负债、现金流。"},
-    {"name": "news_search", "description": "检索已载入语料中的新闻；网页模式下改由 web_search 搜索互联网。"},
-    {"name": "report_search", "description": "检索本地研报摘录，可作为新闻空结果或报错后的另一证据渠道。"},
-    {"name": "web_search", "description": "联网检索公司官方财报/公告、新闻和研报，抓取原文并抽取可定位的指标与风险。"},
+    {"name": "local_search",
+     "description": "检索本地披露切片（财报/公告/新闻/研报渠道）。sources 可选逗号分隔：local,news,report；缺省查全部本地渠道。"},
+    {"name": "web_search",
+     "description": "联网检索公司官方财报/公告、新闻和研报，抓取原文并抽取可定位的指标与风险。"},
 ]
 for _schema in TOOL_SCHEMAS:
-    _schema["arguments"] = {"company": "从用户问题提取的公司全名；允许本地语料之外的公司", "query": "不超过300字符的检索关键词"}
+    _schema["arguments"] = {"company": "从用户问题提取的公司全名；允许本地语料之外的公司",
+                            "query": "不超过300字符的检索关键词"}
+TOOL_SCHEMAS[0]["arguments"]["sources"] = "可选，逗号分隔的本地渠道：local,news,report"
 
 
 class Corpus:
@@ -99,12 +102,7 @@ class ToolRegistry:
         """Tools backed by a configured source/index (even if this entity has no hits)."""
         available = []
         if self.local_enabled:
-            corpus_sources = {doc.source for doc in self.corpus.documents}
-            available.append("local_financials")
-            if "news" in corpus_sources:
-                available.append("news_search")
-            if "report" in corpus_sources:
-                available.append("report_search")
+            available.append("local_search")
         if self.web_enabled:
             available.append("web_search")
         return available
@@ -115,12 +113,19 @@ class ToolRegistry:
         if name == "web_search" and not self.web_enabled:
             return ToolResult("error", error="web_search_disabled: this run has sources=('local',)",
                               retryable=False)
-        if name in ("local_financials", "news_search", "report_search") and not self.local_enabled:
-            return ToolResult("error", error="local_tools_disabled: this run has sources=('web',)",
+        if name == "local_search" and not self.local_enabled:
+            return ToolResult("error", error="local_search_disabled: this run has sources=('web',)",
                               retryable=False)
-        if set(arguments) != {"company", "query"} or any(not isinstance(v, str) for v in arguments.values()):
-            return ToolResult("error", error="invalid_arguments: company and query strings required", retryable=True)
+        if set(arguments) - {"company", "query", "sources"} or {"company", "query"} - set(arguments) \
+                or any(not isinstance(v, str) for v in arguments.values()):
+            return ToolResult("error", error="invalid_arguments: company and query strings required (sources optional)", retryable=True)
         company, query = arguments["company"], arguments["query"]
+        channels = LOCAL_CHANNELS
+        if "sources" in arguments:
+            requested = tuple(ch.strip() for ch in arguments["sources"].split(",") if ch.strip())
+            if not requested or any(ch not in LOCAL_CHANNELS for ch in requested):
+                return ToolResult("error", error="invalid_sources: choose from local,news,report", retryable=True)
+            channels = requested
         if company != resolved_company:
             return ToolResult("error", error="entity_mismatch: company must match the user query or injected session memory", retryable=True)
         if not query.strip() or len(query) > 300:
@@ -145,26 +150,27 @@ class ToolRegistry:
                     return ToolResult("error", error="invalid_search_provider: choose ensemble, bocha, doubao, or anysearch",
                                       retryable=False)
             else:
-                source = {"local_financials": "local", "news_search": "news", "report_search": "report"}[name]
-                # Drop entity tokens so an irrelevant keyword doesn't match only the name.
+                # Merged local channels: one call, provenance preserved per document.
                 cleaned = query
                 for alias in [company] + self.corpus.companies.get(company, []):
                     cleaned = cleaned.replace(alias, "")
                 terms = set(tokenize(cleaned))
-                candidates = [d for d in self.corpus.documents if d.company == company and d.source == source]
+                candidates = [d for d in self.corpus.documents
+                              if d.company == company and d.source in channels]
                 if not candidates:
                     if company not in self.corpus.companies:
                         # Expose database keys as observation data. The model, not
                         # a substring/alias heuristic, decides whether an issuer matches.
-                        names = sorted({d.company for d in self.corpus.documents if d.source == source})
+                        names = sorted({d.company for d in self.corpus.documents
+                                        if d.source in channels})
                         if names:
                             return ToolResult("empty", error=(
                                 "Data not found: company key '%s' is not in this corpus. "
-                                "Available company keys for %s (up to 20): %s. "
+                                "Available company keys (up to 20): %s. "
                                 "A legal name may differ from its stored short name. If a listed key refers to the same issuer, "
                                 "retry with that exact key; do not substitute an unrelated company."
-                                % (company, source, json.dumps(names[:20], ensure_ascii=False))), retryable=True)
-                    return ToolResult("empty", error="Data not found: no %s records for company '%s' in this corpus" % (source, company), retryable=False)
+                                % (company, json.dumps(names[:20], ensure_ascii=False))), retryable=True)
+                    return ToolResult("empty", error="Data not found: no %s records for company '%s' in this corpus" % ("/".join(channels), company), retryable=False)
                 if self.retrieval_mode == "hybrid":
                     # HybridReranker must see the full source pool so semantic
                     # neighbors omitted by lexical prefilter remain reachable.

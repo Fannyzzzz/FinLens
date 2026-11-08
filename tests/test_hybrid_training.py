@@ -159,10 +159,10 @@ class HybridTrainingTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             registry = ToolRegistry(corpus, sources=("local",),
-                                    faults={"news_search": ["error", "error"]})
+                                    faults={"local_search": ["error", "error"]})
             model = ScriptedModel([
-                build_action("宁德时代", "news_search", "盈利 风险 新闻", "先查新闻"),
-                build_action("宁德时代", "local_financials", "营业收入 净利润", "新闻失败后切换财报"),
+                build_action("宁德时代", "local_search", "盈利 风险 新闻", "先查新闻"),
+                build_action("宁德时代", "local_search", "营业收入 净利润", "新闻失败后切换财报"),
                 build_finish(completeness="partial"),
             ])
             answer = FinLens(Config(data_path=fixture_corpus(), sources=("local",),
@@ -177,7 +177,7 @@ class HybridTrainingTests(unittest.TestCase):
             first = rows[0]
             self.assertEqual(first["system_prompt"], first["messages"][0]["content"])
             self.assertEqual(first["user_query"], "分析宁德时代2026H1盈利风险")
-            self.assertEqual(first["action"]["tool"], "news_search")
+            self.assertEqual(first["action"]["tool"], "local_search")
             self.assertEqual(first["environment_feedback"]["status"], "error")
             self.assertFalse(first["sft_eligible"])
             self.assertNotIn("TimeoutError", first["messages"][1]["content"])

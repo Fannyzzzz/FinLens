@@ -131,6 +131,15 @@ class FinLens:
                 spec_candidates = spec_result.entity_candidates
         if required is None:
             required = build_required_from_question(question, web_enabled=config.web_enabled)
+        elif required.source == "queryspec" and not required.metrics \
+                and "metric" not in required.ambiguous:
+            # 模型没映射出任何指标时，用 legacy 关键词结果兜底，绝不空转
+            legacy = build_required_from_question(question, web_enabled=config.web_enabled)
+            required.metrics = legacy.metrics
+            required.period = required.period or legacy.period
+            required.risk = required.risk or legacy.risk
+            required.risk_hint = required.risk_hint or legacy.risk_hint
+            required.crosscheck = required.crosscheck or legacy.crosscheck
 
         memory_company, memory_resolution = self.memory.resolve_context(question, session)
         entity_input = spec_entity_raw or question
@@ -151,6 +160,11 @@ class FinLens:
             if resolved.get("metrics"):
                 resolution.metric.metrics = list(resolved["metrics"])
                 resolution.metric.clarify = False
+                # 用户已确认的指标同步覆盖 spec，取消其 metric 歧义
+                required.metrics = list(resolved["metrics"])
+                required.ambiguous = [a for a in required.ambiguous if a != "metric"]
+                required.open_metrics = [m for m in required.open_metrics
+                                         if m in required.metrics]
         # spec 声明的暂不支持指标（ROE/EBITDA 等）触发澄清；
         # 未注册指标走第 3 层开放抽取，不澄清
         spec_metric_clarify = "metric" in required.ambiguous
@@ -160,6 +174,45 @@ class FinLens:
         if "entity" in required.ambiguous and resolution.company.candidates and not resolution.company.company:
             resolution.company.clarify = True
             resolution.clarify = True
+        comparison_entities = []
+        if required.comparison and required.comparison_entities:
+            comparison_entities = required.comparison_entities[:3]
+        if len(comparison_entities) >= 2 and not (resolved and resolved.get("company")):
+            # 跨公司对比：按实体扇出子查询，合并结论（增量3：比较从拒绝变为支持）
+            sub_answers = []
+            for entity in comparison_entities:
+                sub = self.ask(question, session=session,
+                               resolved={"company": entity, "metrics": required.metrics})
+                sub_answers.append((entity, sub))
+            merged_text = "\n\n".join(
+                "【%s】\n%s" % (entity, sub.text) for entity, sub in sub_answers)
+            conflicts = [c for _, sub in sub_answers for c in sub.conflicts]
+            seen, sources = set(), []
+            for _, sub in sub_answers:
+                for source in sub.sources:
+                    if source["id"] not in seen:
+                        seen.add(source["id"])
+                        sources.append(source)
+            statuses = {sub.status for _, sub in sub_answers}
+            if statuses <= {"ok"}:
+                status = "ok"
+            elif statuses == {"out_of_scope"}:
+                status = "out_of_scope"
+            else:
+                status = "partial"
+            metrics["model_calls"] = sum(sub.metrics.get("model_calls", 0) for _, sub in sub_answers)
+            metrics["tool_calls"] = sum(sub.metrics.get("tool_calls", 0) for _, sub in sub_answers)
+            metrics["gather_status"] = "comparison"
+            metrics["comparison_runs"] = [sub.trace_path for _, sub in sub_answers]
+            metrics["latency_ms"] = round((time.perf_counter() - trace.started) * 1000, 3)
+            trace.add("Comparison", entities=comparison_entities,
+                      runs=[sub.trace_path for _, sub in sub_answers], status=status)
+            result = {"text": merged_text, "company": None, "route": "comparison",
+                      "status": status, "conflicts": conflicts, "sources": sources,
+                      "candidates": []}
+            path = trace.save(result, metrics)
+            return Answer(trace_path=path, metrics=metrics, **result)
+
         if resolution.clarify and config.clarify:
             payload = resolution.clarify_payload()
             options = "\n".join("%d) %s%s" % (

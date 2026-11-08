@@ -24,7 +24,8 @@ def validate(value):
         args = action["arguments"]
         if not isinstance(action["tool"], str) or not isinstance(args, dict):
             raise DecisionParseError("invalid tool or arguments")
-        if set(args) != {"company", "query"} or any(not isinstance(v, str) for v in args.values()):
+        if set(args) - {"company", "query", "sources"} or {"company", "query"} - set(args) \
+                or any(not isinstance(v, str) for v in args.values()):
             raise DecisionParseError("arguments require company and query strings")
         if any(len(v) > 300 for v in args.values()):
             raise DecisionParseError("arguments too long")

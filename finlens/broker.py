@@ -10,7 +10,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field
 
 
-LOCAL_TOOLS = {"local_financials": "local", "news_search": "news", "report_search": "report"}
+
 
 
 @dataclass
@@ -93,22 +93,18 @@ class EvidenceBroker:
 
     def _local(self, company, query):
         started = time.perf_counter()
-        tools = [name for name in self.registry.available_tools(company)
-                 if name in LOCAL_TOOLS]
-        documents, errors, details = [], [], []
-        for tool in tools:
-            result = self.registry.call(tool, {"company": company, "query": query[:300]},
-                                        company, timeout=self.local_timeout)
-            if result.documents:
-                documents.extend(result.documents)
-            if result.error:
-                errors.append(result.error)
-            details.append({"tool": tool, "status": result.status,
-                            "documents": len(result.documents), "error": result.error})
-        status = "ok" if documents else ("error" if errors and not documents else "empty")
-        return ChannelResult("local", status, documents, "; ".join(errors),
-                             round((time.perf_counter() - started) * 1000, 3),
-                             {"tools": details})
+        result = self.registry.call("local_search", {"company": company, "query": query[:300]},
+                                    company, timeout=self.local_timeout)
+        if result.documents:
+            documents = result.documents
+        else:
+            documents = []
+        error = result.error or ""
+        status = "ok" if result.status == "ok" else result.status
+        details = {"tools": [{"tool": "local_search", "status": result.status,
+                              "documents": len(documents), "error": error}]}
+        return ChannelResult("local", status, documents, error,
+                             round((time.perf_counter() - started) * 1000, 3), details)
 
     def _web(self, company, query):
         started = time.perf_counter()

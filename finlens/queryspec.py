@@ -34,6 +34,7 @@ class RequiredSpec:
     crosscheck: bool = False
     channels: list = field(default_factory=list)
     comparison: bool = False
+    comparison_entities: list = field(default_factory=list)
     ambiguous: list = field(default_factory=list)
     source: str = "legacy"
 
@@ -43,7 +44,9 @@ class RequiredSpec:
             "period": self.period, "extra_periods": self.extra_periods,
             "risk": self.risk, "risk_hint": self.risk_hint,
             "crosscheck": self.crosscheck, "channels": self.channels,
-            "comparison": self.comparison, "ambiguous": self.ambiguous,
+            "comparison": self.comparison,
+            "comparison_entities": self.comparison_entities,
+            "ambiguous": self.ambiguous,
             "source": self.source,
         }
 
@@ -182,6 +185,7 @@ def build_required_from_spec(spec, anchor_year, known_periods):
         risk=risk, risk_hint=risk_hint, crosscheck=crosscheck,
         channels=["local", "web"],
         comparison=comparison,
+        comparison_entities=[str(e) for e in (spec.get("comparison_entities") or []) if str(e)],
         ambiguous=ambiguous + (["metric"] if interim_hit else []) +
                   (["period"] if period_ambiguous else []),
         source="queryspec",

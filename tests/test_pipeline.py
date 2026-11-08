@@ -61,7 +61,7 @@ class PipelineTests(unittest.TestCase):
 
     def test_no_company_waits_for_first_decision_then_gathers(self):
         model = ScriptedModel([
-            action("宁德时代", "local_financials", "营业收入"),
+            action("宁德时代", "local_search", "营业收入"),
             finish(claim_ids=["catl-2026-h1:revenue"]),
         ])
         answer = FinLens(self.config, model).ask("查一下营业收入和归母净利润")
@@ -146,7 +146,7 @@ class PipelineTests(unittest.TestCase):
         self.assertFalse(result.clarify)
 
     def test_duplicate_guard_and_step_limit(self):
-        repeated = action("宁德时代", "local_financials", "营收")
+        repeated = action("宁德时代", "local_search", "营收")
         answer = FinLens(replace(self.config, max_steps=3), ScriptedModel([repeated])).ask(
             "分析宁德时代盈利风险")
         self.assertEqual(answer.status, "step_limit")
@@ -173,7 +173,7 @@ class PipelineTests(unittest.TestCase):
 
     def test_entity_change_after_evidence_is_rejected(self):
         model = ScriptedModel([
-            action("比亚迪", "local_financials", "营业收入"),
+            action("比亚迪", "local_search", "营业收入"),
             finish(claim_ids=["catl-2026-h1:revenue"]),
         ])
         answer = FinLens(self.config, model).ask("查宁德时代2026年上半年营业收入")
@@ -185,10 +185,10 @@ class PipelineTests(unittest.TestCase):
     def test_tool_error_is_fed_back_and_action_changes(self):
         corpus = Corpus(fixture_corpus())
         registry = ToolRegistry(corpus, sources=("local",),
-                                faults={"local_financials": ["error", "error"]})
+                                faults={"local_search": ["error", "error"]})
         model = ScriptedModel([
-            action("宁德时代", "local_financials", "营收"),
-            action("宁德时代", "news_search", "营收 新闻"),
+            action("宁德时代", "local_search", "营收"),
+            action("宁德时代", "local_search", "营收 新闻"),
             finish(claim_ids=["catl-2026-h1:revenue"]),
         ])
         answer = FinLens(replace(self.config, coverage_enabled=False), model, registry).ask("分析宁德时代盈利风险")
@@ -197,7 +197,9 @@ class PipelineTests(unittest.TestCase):
         next_packet = next(e["packet"] for e in events
                            if e["kind"] == "ModelInput" and e["step"] == 2)
         self.assertIn("TimeoutError", next_packet["observations"][-1]["error"])
-        action_event = next(e for e in events if e["kind"] == "Action" and e["tool"] == "news_search")
+        error_position = events.index(error)
+        action_event = next(e for e in events[error_position + 1:]
+                            if e["kind"] == "Action" and e["tool"] == "local_search")
         self.assertNotEqual(action_event["arguments"]["query"], error["arguments"]["query"])
 
 
@@ -207,9 +209,9 @@ class BrokerTests(unittest.TestCase):
             local_enabled = True
             web_enabled = True
             def available_tools(self, company):
-                return ["local_financials", "web_search"]
+                return ["local_search", "web_search"]
             def call(self, name, arguments, company, timeout=15):
-                if name == "local_financials":
+                if name == "local_search":
                     return ToolResult("ok", [Document("local-1", "宁德时代", "local", "本地",
                                                       "营业收入", "2026-08-28", "fixture://local")])
                 return ToolResult("ok", [Document("web-1", "宁德时代", "news", "网页",
@@ -226,9 +228,9 @@ class BrokerTests(unittest.TestCase):
             local_enabled = True
             web_enabled = True
             def available_tools(self, company):
-                return ["local_financials", "web_search"]
+                return ["local_search", "web_search"]
             def call(self, name, arguments, company, timeout=15):
-                if name == "local_financials":
+                if name == "local_search":
                     return ToolResult("ok", [Document("local-1", "宁德时代", "local", "本地",
                                                       "营业收入", "2026-08-28", "fixture://local")])
                 return ToolResult("error", error="network unavailable", retryable=False)
@@ -295,9 +297,9 @@ class RetrievalTests(unittest.TestCase):
 
 class ParsingTests(unittest.TestCase):
     def test_fenced_json_and_ambiguous_objects(self):
-        raw = action("宁德时代", "local_financials", "营收")
+        raw = action("宁德时代", "local_search", "营收")
         decision, mode = parse_decision("说明：```json\n" + raw + "\n```")
-        self.assertEqual(decision.action, "local_financials")
+        self.assertEqual(decision.action, "local_search")
         self.assertEqual(mode, "json_extraction")
         for bad in (raw + raw, "[]", '{"thought":false,"finish":{}}', raw[:-1]):
             with self.assertRaises(DecisionParseError):
@@ -312,7 +314,7 @@ class ContextTests(unittest.TestCase):
         doc = Document("long", "宁德时代", "local", "财报", "营业收入" * 1000,
                        "2026-08-28", "fixture://long")
         for _ in range(10):
-            entry = memory.observe("local_financials",
+            entry = memory.observe("local_search",
                                    {"query": "营收" * 100, "company": "宁德时代"},
                                    ToolResult("ok", [doc]), "营收")
             self.assertLessEqual(estimate_tokens(entry), config.observation_tokens)
