@@ -103,6 +103,14 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(resolver.company("查华锡2026H1营收").company, "华锡")
         self.assertEqual(resolver.company("查宁德时代2026H1营收").reason, "local_alias_match")
 
+    def test_typo_of_known_company_resolves_via_edit_distance(self):
+        resolver = Resolver(Corpus(fixture_corpus()))
+        result = resolver.company("查宁得时代2026H1营收")
+        # 错别字只允许解析到已知公司本身，绝不静默产出残缺实体
+        self.assertEqual(result.company, "宁德时代")
+        self.assertIn("fuzzy", result.reason)
+        self.assertFalse(result.clarify)
+
     def test_duplicate_guard_and_step_limit(self):
         repeated = action("宁德时代", "local_financials", "营收")
         answer = FinLens(replace(self.config, max_steps=3), ScriptedModel([repeated])).ask(

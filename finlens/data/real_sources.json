@@ -1,36 +1,75 @@
 {
   "as_of": "2026-10-28",
   "companies": {
-    "宁德时代": ["CATL", "宁德时代新能源科技股份有限公司"],
-    "比亚迪": ["BYD", "比亚迪股份有限公司"],
-    "贵州茅台": ["600519", "贵州茅台酒股份有限公司"],
-    "美的集团": ["000333", "美的集团股份有限公司", "Midea"],
-    "隆基绿能": ["601012", "隆基绿能科技股份有限公司", "LONGi"]
+    "宁德时代": [
+      "CATL",
+      "宁德时代新能源科技股份有限公司",
+      "宁德"
+    ],
+    "比亚迪": [
+      "BYD",
+      "比亚迪股份有限公司"
+    ],
+    "贵州茅台": [
+      "600519",
+      "贵州茅台酒股份有限公司",
+      "茅台"
+    ],
+    "美的集团": [
+      "000333",
+      "美的集团股份有限公司",
+      "Midea",
+      "美的"
+    ],
+    "隆基绿能": [
+      "601012",
+      "隆基绿能科技股份有限公司",
+      "LONGi",
+      "隆基"
+    ]
   },
   "sources": [
     {
-      "id": "catl-2026-h1", "company": "宁德时代", "kind": "pdf", "period": "2026H1",
-      "title": "宁德时代2026年半年度报告", "published_at": "2026-07-25",
+      "id": "catl-2026-h1",
+      "company": "宁德时代",
+      "kind": "pdf",
+      "period": "2026H1",
+      "title": "宁德时代2026年半年度报告",
+      "published_at": "2026-07-25",
       "url": "https://static.cninfo.com.cn/finalpage/2026-07-25/1225441586.PDF"
     },
     {
-      "id": "byd-2026-h1", "company": "比亚迪", "kind": "pdf", "period": "2026H1",
-      "title": "比亚迪2026年半年度报告", "published_at": "2026-08-29",
+      "id": "byd-2026-h1",
+      "company": "比亚迪",
+      "kind": "pdf",
+      "period": "2026H1",
+      "title": "比亚迪2026年半年度报告",
+      "published_at": "2026-08-29",
       "url": "https://disc.static.szse.cn/download/disc/disk03/finalpage/2026-08-29/56e933c9-717e-42bd-8c21-3a0a11b8d2d0.PDF"
     },
     {
-      "id": "catl-2026-q3", "company": "宁德时代", "kind": "pdf", "period": "2026Q3",
-      "title": "宁德时代2026年第三季度报告", "published_at": "2026-10-21",
+      "id": "catl-2026-q3",
+      "company": "宁德时代",
+      "kind": "pdf",
+      "period": "2026Q3",
+      "title": "宁德时代2026年第三季度报告",
+      "published_at": "2026-10-21",
       "url": "https://static.cninfo.com.cn/finalpage/2026-10-21/1225613175.PDF"
     },
     {
-      "id": "catl-2026-10-27", "company": "宁德时代", "kind": "html",
-      "title": "宁德时代官方新闻", "published_at": "2026-10-27",
+      "id": "catl-2026-10-27",
+      "company": "宁德时代",
+      "kind": "html",
+      "title": "宁德时代官方新闻",
+      "published_at": "2026-10-27",
       "url": "https://www.catl.com/news/10337.html"
     },
     {
-      "id": "byd-2026-10-27", "company": "比亚迪", "kind": "html",
-      "title": "比亚迪官方新闻", "published_at": "2026-10-27",
+      "id": "byd-2026-10-27",
+      "company": "比亚迪",
+      "kind": "html",
+      "title": "比亚迪官方新闻",
+      "published_at": "2026-10-27",
       "url": "https://media.byd.com/byd-officially-joins-the-united-nations-global-compact/?lang=eng"
     }
   ]
