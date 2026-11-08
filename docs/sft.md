@@ -66,7 +66,7 @@ python3 scripts/eval_decision.py --split runs/sft/test.jsonl --out runs/sft/eval
 | JSON 合法率 | 1.6% (1/61) | **88.5% (54/61)** |
 | action 样本数 | 9 | 9 |
 | 工具选择准确率 | 0% | **100% (9/9)** |
-| 公司名准确率 | 0% | **100%**（含 600519→贵州茅台归一） |
+| 公司名准确率 | 0% | **100%**（跟随 packet 提供的标准公司键；600519→贵州茅台的代码归一由 Resolver 完成，见下） |
 | query F1 | 0.0 | 0.697 |
 | claim F1 | 0.0 | **0.782** |
 | risk F1 | 0.0 | 0.750 |
@@ -83,6 +83,10 @@ python3 scripts/eval_decision.py --split runs/sft/test.jsonl --out runs/sft/eval
 - 另有 5 条 finish claim F1<1：多指标漏选/多选，或本地无数据题选错 ID
 
 改进方向都在数据侧：补多指标必须带全键的样本、补无数据题应走 `action` 或 `abstain` 的样本——不是解码参数问题。
+
+## 4.1 关于“公司名 100%”的准确解释
+
+600519→贵州茅台的归一是 **Resolver 代码**在 packet 进入模型前完成的（本地别名/股票代码表）。模型学到的是：问题原文与 packet 字段不一致时，**以 packet 的结构化 `company` 字段为准**发起补查——这是真实学到的行为（base 无法做到任何合法输出），但不是“模型懂股票代码”。不要在面试中把这一条说成模型具备实体归一能力。
 
 ## 5. 已知边界（诚实版）
 
