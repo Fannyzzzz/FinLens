@@ -6,7 +6,9 @@ the corpus must be curated against originals; raw web snippets remain leads.
 from dataclasses import asdict, replace
 from decimal import Decimal
 from itertools import combinations
+import re
 
+from . import metrics_registry
 from .router import requested_metrics, requested_period, requested_risk_topics
 from .schema import METRICS, SOURCES, UNITS
 
@@ -83,9 +85,9 @@ class EvidenceStore:
             for index, risk in enumerate(doc.risks):
                 self.risks[doc.id + ":risk:" + str(index)] = (doc, risk)
 
-    def catalog(self, ranked_ids, question):
-        metrics = requested_metrics(question)
-        period = requested_period(question)
+    def catalog(self, ranked_ids, question="", metrics=None, period=None):
+        metrics = metrics if metrics is not None else requested_metrics(question)
+        period = period if period is not None else requested_period(question)
         result = []
         for doc_id in ranked_ids:
             doc = self.documents[doc_id]
@@ -102,8 +104,8 @@ class EvidenceStore:
             })
         return result
 
-    def conflicts(self, question=""):
-        groups = self.comparison_groups(question)
+    def conflicts(self, question="", metrics=None, period=None):
+        groups = self.comparison_groups(question, metrics=metrics, period=period)
         conflicts = []
         for key, values in groups.items():
             disagree = False
@@ -123,9 +125,10 @@ class EvidenceStore:
                 })
         return conflicts
 
-    def comparison_groups(self, question):
+    def comparison_groups(self, question="", metrics=None, period=None):
         groups = {}
-        metrics, period = requested_metrics(question), requested_period(question)
+        metrics = metrics if metrics is not None else requested_metrics(question)
+        period = period if period is not None else requested_period(question)
         for doc, fact in self.facts.values():
             if metrics and fact.metric not in metrics or period and fact.period != period:
                 continue
@@ -158,22 +161,27 @@ class EvidenceStore:
         invalid = [i for i in claim_ids if i not in allowed_facts] + [i for i in risk_ids if i not in allowed_risks]
         return list(dict.fromkeys(i for i in claim_ids if i in allowed_facts)), list(dict.fromkeys(i for i in risk_ids if i in allowed_risks)), invalid
 
-    def deterministic_selection(self, question, simple=False):
-        metrics, period = requested_metrics(question), requested_period(question)
+    def deterministic_selection(self, question="", simple=False, metrics=None,
+                                period=None, risk_hint=None):
+        metrics = metrics if metrics is not None else requested_metrics(question)
+        period = period if period is not None else requested_period(question)
         pairs = [(d, f) for d, f in self.facts.values()
                  if f.id in self.canonical_ids
                  and (not metrics or f.metric in metrics) and (not period or f.period == period)]
         if simple and not period and pairs:
             latest = max((f.period for _, f in pairs), key=period_order)
             pairs = [(d, f) for d, f in pairs if f.period == latest]
-        topics = requested_risk_topics(question)
+        topics = [w.strip() for w in re.split(r"[、,，\s]+", risk_hint or "") if w.strip()]
+        if not topics:
+            topics = requested_risk_topics(question)
         selected_risks = [risk_id for risk_id, (_, quote) in self.risks.items()
                           if not topics or any(topic in quote for topic in topics)]
         return [f.id for d, f in pairs][:30], [] if simple else selected_risks[:30]
 
-    def render(self, company, question, claim_ids, risk_ids, warnings, as_of):
+    def render(self, company, question, claim_ids, risk_ids, warnings, as_of,
+               metrics=None, period=None):
         claims, risks, invalid = self.validate_ids(claim_ids, risk_ids)
-        conflicts = self.conflicts(question)
+        conflicts = self.conflicts(question, metrics=metrics, period=period)
         used = {}
 
         def citation(doc):
@@ -272,7 +280,7 @@ class EvidenceStore:
                 supplemental.append("- 未纳入结论的网页线索：%s（%s：%s）。尚未提升为结构化结论，不作为回答依据。%s" %
                                    (doc.title, date_label, doc.published_at, citation(doc)))
             for issue in doc.pending:
-                if issue.get("metric") in requested_metrics(question):
+                if metrics and issue.get("metric") in metrics:
                     supplemental.append("- 指标待核验：%s，原因 %s；原文位置 %s。%s" % (
                         METRICS[issue["metric"]], issue["reason"], issue["locator"], citation(doc)))
         if supplemental:

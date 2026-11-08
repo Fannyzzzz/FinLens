@@ -80,5 +80,21 @@ class DerivedFactTests(unittest.TestCase):
         self.assertEqual(added, 1)
 
 
+class RenderGuardTests(unittest.TestCase):
+    def test_pseudo_metric_pending_never_renders_without_metric_context(self):
+        # 风险-only 问题 metrics=[]；news 文档的 financial_claims pending 不得触发渲染
+        from finlens.verification import EvidenceStore
+        store = EvidenceStore()
+        doc = Document("news-1", "宁德时代", "news", "新闻", "签约新闻", "2026-10-27",
+                       "https://example.com/n", synthetic=False,
+                       pending=[{"metric": "financial_claims", "reason": "news_text_not_promoted",
+                                 "locator": "https://example.com/n"}])
+        store.add([doc])
+        text, _, _, _ = store.render("宁德时代", "宁德时代主要风险", [], [], [], "2026-10-28",
+                                     metrics=[], period=None)
+        self.assertNotIn("financial_claims", text)
+        self.assertNotIn("指标待核验", text)
+
+
 if __name__ == "__main__":
     unittest.main()

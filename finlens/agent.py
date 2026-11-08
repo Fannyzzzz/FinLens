@@ -16,6 +16,7 @@ from .coverage import CoveragePlanner
 from .intent import ADVICE_REFUSAL_TEXT, AdviceIntentGuard
 from .memory import ContextBudgetError, ContextMemory, EntityMemory
 from .model import CompatibleChatModel, SYSTEM_PROMPT
+from .queryspec import QuerySpecParser, build_required_from_question, RequiredSpec
 from .parsing import DecisionParseError, parse_decision
 from .resolver import Resolver
 from .retrieval import HybridReranker, Reranker, VectorIndex
@@ -75,6 +76,8 @@ class FinLens:
         self.intent_guard = intent_guard
         if self.intent_guard is None and isinstance(self.model, CompatibleChatModel):
             self.intent_guard = AdviceIntentGuard(self.model)
+        self.queryspec_parser = (QuerySpecParser(self.model)
+                                 if isinstance(self.model, CompatibleChatModel) else None)
 
     def ask(self, question, session="default", resolved=None):
         if not isinstance(question, str) or not question.strip() or len(question) > 1500:
@@ -103,9 +106,40 @@ class FinLens:
             return Answer(trace_path=path, metrics=metrics, **result)
 
         trace.add("Route", route="react", reason="统一流水线：本地与联网并行取证")
+
+        anchor_year = int((datetime.now(timezone.utc).date().year)
+                          if config.web_enabled else int(str(self.corpus.as_of)[:4]) if False
+                          else int(self.corpus.as_of[:4]))
+        known_periods = sorted({f.period for d in self.corpus.documents for f in d.facts})
+        required = None
+        spec_entity_raw, spec_candidates = "", []
+        if self.queryspec_parser is not None:
+            spec_result = self.queryspec_parser.parse(
+                question, anchor_year, known_periods, list(self.corpus.companies),
+                timeout=config.timeout_seconds)
+            metrics["queryspec_calls"] = metrics.get("queryspec_calls", 0) + 1
+            metrics["queryspec_ok"] = metrics.get("queryspec_ok", 0) + int(bool(spec_result.spec))
+            trace.add("QuerySpec", used_model=spec_result.used_model, error=spec_result.error,
+                      entity_raw=spec_result.entity_raw,
+                      spec=spec_result.spec.to_dict() if spec_result.spec else None)
+            if spec_result.spec is not None:
+                required = spec_result.spec
+                spec_entity_raw = spec_result.entity_raw
+                spec_candidates = spec_result.entity_candidates
+        if required is None:
+            required = build_required_from_question(question, web_enabled=config.web_enabled)
+
         memory_company, memory_resolution = self.memory.resolve_context(question, session)
+        entity_input = spec_entity_raw or question
         resolution = self.resolver.resolve(
-            question, memory_company if memory_resolution == "session_memory" else "")
+            entity_input, memory_company if memory_resolution == "session_memory" else "")
+        if spec_candidates:
+            for candidate in spec_candidates:
+                if all(row.get("name") != candidate for row in resolution.company.candidates):
+                    resolution.company.candidates.append({"name": candidate, "ticker": ""})
+            if not resolution.company.company and resolution.company.candidates:
+                resolution.company.clarify = True
+                resolution.clarify = True
         if resolved:
             if resolved.get("company"):
                 resolution.company.company = resolved["company"]
@@ -114,6 +148,14 @@ class FinLens:
             if resolved.get("metrics"):
                 resolution.metric.metrics = list(resolved["metrics"])
                 resolution.metric.clarify = False
+        # spec 声明的指标歧义/未注册指标直接触发澄清——问而不猜，与 legacy 结果无关
+        spec_metric_clarify = ("metric" in required.ambiguous) or bool(required.open_metrics)
+        if spec_metric_clarify:
+            resolution.metric.clarify = True
+            resolution.clarify = True
+        if "entity" in required.ambiguous and resolution.company.candidates and not resolution.company.company:
+            resolution.company.clarify = True
+            resolution.clarify = True
         if resolution.clarify and config.clarify:
             payload = resolution.clarify_payload()
             options = "\n".join("%d) %s%s" % (
@@ -129,13 +171,11 @@ class FinLens:
             path = trace.save(result, metrics)
             return Answer(trace_path=path, metrics=metrics, **result)
 
+        if required.metrics and not resolution.metric.metrics:
+            resolution.metric.metrics = list(required.metrics)
         company = resolution.company.company or None
         if company:
             self.memory.remember(company, session)
-        coverage_question = question
-        if resolution.metric.metrics:
-            coverage_question = (question + " " + " ".join(
-                METRICS[metric] for metric in resolution.metric.metrics)).strip()
         as_of = (datetime.now(timezone.utc).date().isoformat()
                  if config.web_enabled else self.corpus.as_of)
 
@@ -278,7 +318,7 @@ class FinLens:
                 recovery_requirement = ({"tool": tool, "query": args.get("query", "")}
                                         if result.status != "ok" and result.retryable else None)
             if config.coverage_enabled:
-                coverage_snapshot = planner.assess(coverage_question, company, store, attempts, "react",
+                coverage_snapshot = planner.assess(required, company, store, attempts,
                                                    config.max_steps - step, remaining())
                 trace.add("Coverage", step, **coverage_snapshot.to_dict())
             return result
@@ -311,7 +351,7 @@ class FinLens:
                 ranked_ids[:] = [d.id for d in selected]
                 trace.add("Rerank", step, **ranking)
             if config.coverage_enabled:
-                coverage_snapshot = planner.assess(coverage_question, company, store, attempts, "react",
+                coverage_snapshot = planner.assess(required, company, store, attempts,
                                                    config.max_steps - step, remaining())
                 trace.add("Coverage", step, **coverage_snapshot.to_dict())
 
@@ -344,7 +384,9 @@ class FinLens:
                 base["coverage"] = coverage_snapshot.to_dict()
             try:
                 packet = context.build(SYSTEM_PROMPT, base,
-                                       store.catalog(ranked_ids, coverage_question))
+                                       store.catalog(ranked_ids, question,
+                                                     metrics=required.metrics,
+                                                     period=required.period or None))
                 trace.add("ModelInput", step, packet=packet)
                 for observation in packet.get("observations", []):
                     identity = id(observation)
@@ -437,7 +479,9 @@ class FinLens:
                           reason="no_retryable_available_tool_can_address_missing_slots",
                           missing=coverage_snapshot.missing)
                 metrics["coverage_stops"] = metrics.get("coverage_stops", 0) + 1
-                claim_ids, risk_ids = store.deterministic_selection(coverage_question)
+                claim_ids, risk_ids = store.deterministic_selection(
+                    question, metrics=required.metrics, period=required.period or None,
+                    risk_hint=required.risk_hint)
                 if not claim_ids and not risk_ids and (store.facts or store.risks):
                     claim_ids = [fact.id for _, fact in store.facts.values()][:30]
                     risk_ids = list(store.risks)[:30]
@@ -459,12 +503,14 @@ class FinLens:
                     continue
                 model_claim_ids, model_risk_ids = list(claim_ids), list(risk_ids)
                 if not claim_ids and not risk_ids:
-                    claim_ids, risk_ids = store.deterministic_selection(coverage_question)
+                    claim_ids, risk_ids = store.deterministic_selection(
+                    question, metrics=required.metrics, period=required.period or None,
+                    risk_hint=required.risk_hint)
                     trace.add("EvidenceSelectionFallback", step,
                               model_claim_ids=model_claim_ids, model_risk_ids=model_risk_ids,
                               claim_ids=claim_ids, risk_ids=risk_ids)
                 if config.coverage_enabled:
-                    coverage_snapshot = planner.assess(coverage_question, company, store, attempts, "react",
+                    coverage_snapshot = planner.assess(required, company, store, attempts,
                                                        config.max_steps - step, remaining())
                     trace.add("Coverage", step, **coverage_snapshot.to_dict())
                     trace.add("CompletenessJudgment", step, assessment=decision.completeness,
@@ -507,13 +553,16 @@ class FinLens:
             if decision is None:
                 warnings.append("模型不可用或输出格式未恢复，采用已检索证据的确定性降级输出。")
             warnings.append("循环终止原因：%s；结果仅覆盖已取得的证据。" % status)
-            claim_ids, risk_ids = store.deterministic_selection(coverage_question)
+            claim_ids, risk_ids = store.deterministic_selection(
+                question, metrics=required.metrics, period=required.period or None,
+                risk_hint=required.risk_hint)
 
         if (not claim_ids and not risk_ids and status in ("ok", "partial")
                 and not (store.facts or store.risks)):
             status = "insufficient_evidence"
         text, conflicts, sources, invalid = store.render(
-            company, coverage_question, claim_ids, risk_ids, warnings, as_of)
+            company, question, claim_ids, risk_ids, warnings, as_of,
+            metrics=required.metrics, period=required.period or None)
         trace.add("Verification", conflicts=conflicts, accepted_claim_ids=claim_ids,
                   accepted_risk_ids=risk_ids, rejected=invalid, sources=sources)
         return finish(text, conflicts, sources)

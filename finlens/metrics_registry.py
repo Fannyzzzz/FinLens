@@ -120,10 +120,15 @@ def interim_unsupported():
 
 
 def resolve_word(word):
-    """Map a metric word to a registry id, longest-synonym-first."""
+    """Map a metric word/id to a registry id; exact id/name wins, then longest synonym."""
+    if not word:
+        return None
+    for mid in all_ids():
+        if word == mid or word == name(mid):
+            return mid
     best = None
     for mid in all_ids():
-        for synonym in [name(mid)] + synonyms(mid):
+        for synonym in synonyms(mid):
             if word == synonym or word in synonym or synonym in word:
                 length = len(synonym)
                 if best is None or length > best[1]:
