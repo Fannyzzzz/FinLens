@@ -1,0 +1,27 @@
+# Python artifacts
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+build/
+dist/
+
+# Local environments and credentials
+.venv/
+.env
+.env.*
+!.env.example
+api_key.txt
+
+# Downloaded models, generated indexes, and source documents
+.finlens/
+data/index/
+data/raw_pdfs/
+
+# Runtime outputs
+runs/
+
+# OS metadata
+.DS_Store

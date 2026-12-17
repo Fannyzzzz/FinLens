@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "documents": [
+    {
+      "doc_id": "your-company-2025-fy",
+      "company": "你的公司简称",
+      "report_title": "你的公司2025年年度报告",
+      "report_period": "2025FY",
+      "doc_kind": "official_filing",
+      "published_at": "2026-01-01",
+      "sha256": "REPLACE_WITH_ACTUAL_PDF_SHA256",
+      "filename": "your-report.pdf",
+      "pages": 1
+    }
+  ]
+}
